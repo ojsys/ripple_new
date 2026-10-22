@@ -20,7 +20,7 @@ def analytics_dashboard(request):
     from apps.accounts.models import CustomUser, FounderProfile, InvestorProfile, PartnerProfile, RegistrationPayment
     from apps.projects.models import Project
     from apps.funding.models import Investment, Pledge, FounderWithdrawalRequest
-    from apps.funding.fees import platform_fee_summary
+    from apps.funding.fees import platform_fee_summary, withdrawal_fee_summary
     from apps.srt.models import PartnerCapitalAccount, TokenPurchase, Venture, VentureInvestment, TokenWithdrawal
     from apps.incubator.models import IncubatorApplication
     from apps.cms.models import Contact, NewsletterSubscriber
@@ -193,16 +193,21 @@ def analytics_dashboard(request):
     reg_revenue_ngn = registration_revenue['total_ngn'] or Decimal('0')
     reg_count       = registration_revenue['count'] or 0
 
-    # Admin fee: 2% on investments before FEE_CHANGE_DATE, 4% from then on
+    # Admin fee: 2% on investments before FEE_CHANGE_DATE. After that the
+    # platform earns the 4% withdrawal fee, counted on completed withdrawals.
     fee_data = platform_fee_summary()
     admin_fee_ngn_total     = fee_data['admin_fees_ngn']
     admin_fee_usd_total     = fee_data['admin_fees_usd']
     processing_fee_ngn_total = Decimal('0')
     processing_fee_usd_total = Decimal('0')
 
-    # Total platform revenue = registration fees + admin fees from investments
-    total_platform_revenue_ngn = admin_fee_ngn_total + Decimal(str(reg_revenue_ngn))
-    total_platform_revenue_usd = admin_fee_usd_total + Decimal(str(reg_revenue_usd))
+    wd_fees = withdrawal_fee_summary()
+    withdrawal_fee_ngn_total = wd_fees['founder_fees_ngn'] + wd_fees['partner_fees_ngn']
+    withdrawal_fee_usd_total = wd_fees['founder_fees_usd'] + wd_fees['partner_fees_usd']
+
+    # Total platform revenue = registration fees + admin fees + withdrawal fees
+    total_platform_revenue_ngn = admin_fee_ngn_total + withdrawal_fee_ngn_total + Decimal(str(reg_revenue_ngn))
+    total_platform_revenue_usd = admin_fee_usd_total + withdrawal_fee_usd_total + Decimal(str(reg_revenue_usd))
 
     # Monthly revenue trend (last 6 months) via registration payments as proxy
     monthly_reg_revenue = (
@@ -349,8 +354,15 @@ def analytics_dashboard(request):
         'admin_fee_usd_total':          admin_fee_usd_total,
         'legacy_fee_ngn_total':         fee_data['legacy_fees_ngn'],
         'legacy_fee_usd_total':         fee_data['legacy_fees_usd'],
-        'new_fee_ngn_total':            fee_data['new_fees_ngn'],
-        'new_fee_usd_total':            fee_data['new_fees_usd'],
+        'founder_wd_fee_ngn':           wd_fees['founder_fees_ngn'],
+        'founder_wd_fee_usd':           wd_fees['founder_fees_usd'],
+        'founder_wd_fee_count':         wd_fees['founder_count'],
+        'partner_wd_fee_ngn':           wd_fees['partner_fees_ngn'],
+        'partner_wd_fee_usd':           wd_fees['partner_fees_usd'],
+        'partner_wd_fee_count':         wd_fees['partner_count'],
+        'withdrawal_fee_ngn_total':     withdrawal_fee_ngn_total,
+        'withdrawal_fee_usd_total':     withdrawal_fee_usd_total,
+        'fee_revenue_usd':              admin_fee_usd_total + withdrawal_fee_usd_total,
         'processing_fee_ngn_total':     processing_fee_ngn_total,
         'processing_fee_usd_total':     processing_fee_usd_total,
         'total_platform_revenue_ngn':   total_platform_revenue_ngn,

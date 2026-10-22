@@ -34,16 +34,10 @@ PAYSTACK_LOCAL_CAP      = Decimal('2000')   # max Paystack fee for local txns
 ADMIN_RATE = Decimal('0.02')    # 2% platform admin fee (legacy withdrawals)
 WITHDRAWAL_FEE_RATE = Decimal('0.04')   # 4% fee on each founder withdrawal
 
-# Platform revenue: investments before this date earn the 2% admin fee,
-# investments from this date on earn the 4% fee.
+# Platform revenue: investments before this date earn the 2% admin fee. From
+# this date on the platform earns the 4% withdrawal fee instead, counted when
+# the withdrawal completes (see withdrawal_fee_summary), not on the investment.
 FEE_CHANGE_DATE = datetime(2026, 10, 22, tzinfo=dt_timezone.utc)
-
-
-def platform_fee_rate(created_at) -> Decimal:
-    """Fee rate counted as platform revenue for an investment made at created_at."""
-    if created_at and created_at < FEE_CHANGE_DATE:
-        return ADMIN_RATE
-    return WITHDRAWAL_FEE_RATE
 
 
 def paystack_fee_ngn(amount_ngn: Decimal, is_international: bool = False) -> Decimal:
@@ -156,19 +150,14 @@ def platform_fee_summary():
         srt_investments = []
 
     legacy_fees = Decimal('0')   # 2% on investments before FEE_CHANGE_DATE
-    new_fees    = Decimal('0')   # 4% on investments from FEE_CHANGE_DATE on
     gross_direct = Decimal('0')
     gross_srt    = Decimal('0')
     txn_count = 0
 
     def add_fee(gross, created_at):
-        nonlocal legacy_fees, new_fees
-        rate = platform_fee_rate(created_at)
-        fee = (rate * gross).quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)
-        if rate == ADMIN_RATE:
-            legacy_fees += fee
-        else:
-            new_fees += fee
+        nonlocal legacy_fees
+        if created_at and created_at < FEE_CHANGE_DATE:
+            legacy_fees += admin_fee_ngn(gross)
 
     for inv in direct_investments:
         g = investment_ngn(inv)
@@ -182,7 +171,7 @@ def platform_fee_summary():
         add_fee(g, inv.created_at)
         txn_count += 1
 
-    adm_fees    = legacy_fees + new_fees
+    adm_fees    = legacy_fees
     gross_total = gross_direct + gross_srt
     net_total   = max(Decimal('0'), gross_total - adm_fees)
 
@@ -204,9 +193,35 @@ def platform_fee_summary():
         'total_fees_usd':    to_usd(adm_fees),
         'legacy_fees_ngn':   legacy_fees.quantize(Decimal('0.01')),
         'legacy_fees_usd':   to_usd(legacy_fees),
-        'new_fees_ngn':      new_fees.quantize(Decimal('0.01')),
-        'new_fees_usd':      to_usd(new_fees),
         'total_transactions': txn_count,
+    }
+
+
+def withdrawal_fee_summary():
+    """
+    Withdrawal fees the platform has kept on completed payouts:
+        founder_fees_*  – fee on founder withdrawals (4%; legacy requests had none)
+        partner_fees_*  – fee on SRT partners cashing out tokens (4%)
+    """
+    from django.db.models import Count, Sum
+    from apps.funding.models import FounderWithdrawalRequest
+    from apps.srt.models import TokenWithdrawal
+
+    founder = FounderWithdrawalRequest.objects.filter(status='completed', fee_rate__isnull=False).aggregate(
+        ngn=Sum('fee_ngn'), usd=Sum('fee_usd'), count=Count('id'),
+    )
+    partner = TokenWithdrawal.objects.filter(status='completed').aggregate(
+        ngn=Sum('fee'), count=Count('id'),
+    )
+    partner_ngn = partner['ngn'] or Decimal('0')
+
+    return {
+        'founder_fees_ngn': founder['ngn'] or Decimal('0'),
+        'founder_fees_usd': founder['usd'] or Decimal('0'),
+        'founder_count':    founder['count'],
+        'partner_fees_ngn': partner_ngn,
+        'partner_fees_usd': (partner_ngn / NGN_PER_USD).quantize(Decimal('0.01'), rounding=ROUND_HALF_UP),
+        'partner_count':    partner['count'],
     }
 
 
