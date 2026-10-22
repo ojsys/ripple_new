@@ -355,7 +355,7 @@
                         </div>
                         <div style="font-size:2.6rem; font-weight:800; line-height:1;">${{ total_platform_revenue_usd|floatformat:2|intcomma }}</div>
                         <div style="font-size:1rem; opacity:0.85; margin-top:4px;">₦{{ total_platform_revenue_ngn|floatformat:0|intcomma }}</div>
-                        <div style="font-size:0.75rem; opacity:0.65; margin-top:6px;">Admin fees (2%) + Registration fees</div>
+                        <div style="font-size:0.75rem; opacity:0.65; margin-top:6px;">Admin fees + Registration fees</div>
                     </div>
                 </div>
                 <div class="col-md-8">
@@ -363,8 +363,8 @@
                         <div class="col-sm-4">
                             <div style="background:rgba(255,255,255,0.15); border-radius:12px; padding:16px; color:white; text-align:center;">
                                 <div style="font-size:1.5rem; font-weight:700;">${{ admin_fee_usd_total|floatformat:2|intcomma }}</div>
-                                <div style="font-size:0.78rem; opacity:0.8; margin-top:2px;">Admin Fees (2%)</div>
-                                <div style="font-size:0.72rem; opacity:0.6;">₦{{ admin_fee_ngn_total|floatformat:0|intcomma }}</div>
+                                <div style="font-size:0.78rem; opacity:0.8; margin-top:2px;">Admin Fees (4%)</div>
+                                <div style="font-size:0.72rem; opacity:0.6;">₦{{ admin_fee_ngn_total|floatformat:0|intcomma }} · incl. ${{ legacy_fee_usd_total|floatformat:2|intcomma }} at 2% before Oct 22, 2026</div>
                             </div>
                         </div>
                         <div class="col-sm-4">
@@ -532,10 +532,18 @@
                                 <tr>
                                     <td>
                                         <strong>Admin Fee (2%)</strong>
-                                        <div class="text-muted" style="font-size:0.78rem;">{{ fee_transactions }} investment transactions</div>
+                                        <div class="text-muted" style="font-size:0.78rem;">Investments before Oct 22, 2026</div>
                                     </td>
-                                    <td style="text-align:right; font-weight:600; color:#0d9488;">₦{{ admin_fee_ngn_total|floatformat:0|intcomma }}</td>
-                                    <td style="text-align:right; font-weight:600; color:#0d9488;">${{ admin_fee_usd_total|floatformat:2|intcomma }}</td>
+                                    <td style="text-align:right; font-weight:600; color:#0d9488;">₦{{ legacy_fee_ngn_total|floatformat:0|intcomma }}</td>
+                                    <td style="text-align:right; font-weight:600; color:#0d9488;">${{ legacy_fee_usd_total|floatformat:2|intcomma }}</td>
+                                </tr>
+                                <tr>
+                                    <td>
+                                        <strong>Admin Fee (4%)</strong>
+                                        <div class="text-muted" style="font-size:0.78rem;">Investments from Oct 22, 2026 · {{ fee_transactions }} transactions in total</div>
+                                    </td>
+                                    <td style="text-align:right; font-weight:600; color:#0d9488;">₦{{ new_fee_ngn_total|floatformat:0|intcomma }}</td>
+                                    <td style="text-align:right; font-weight:600; color:#0d9488;">${{ new_fee_usd_total|floatformat:2|intcomma }}</td>
                                 </tr>
                                 <tr>
                                     <td>

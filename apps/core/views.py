@@ -186,7 +186,7 @@ def analytics_dashboard(request):
     ).order_by('-created_at')[:8]
 
     # ============================================================
-    # PLATFORM REVENUE  (registration fees + 2% admin fee)
+    # PLATFORM REVENUE  (registration fees + admin fee: 2% before FEE_CHANGE_DATE, 4% after)
     # ============================================================
     registration_revenue = RegistrationPayment.objects.filter(
         status='successful'
@@ -199,7 +199,7 @@ def analytics_dashboard(request):
     reg_revenue_ngn = registration_revenue['total_ngn'] or Decimal('0')
     reg_count       = registration_revenue['count'] or 0
 
-    # Admin fee (2%) across all investment transactions
+    # Admin fee: 2% on investments before FEE_CHANGE_DATE, 4% from then on
     fee_data = platform_fee_summary()
     admin_fee_ngn_total     = fee_data['admin_fees_ngn']
     admin_fee_usd_total     = fee_data['admin_fees_usd']
@@ -355,6 +355,10 @@ def analytics_dashboard(request):
         'reg_count':                    reg_count,
         'admin_fee_ngn_total':          admin_fee_ngn_total,
         'admin_fee_usd_total':          admin_fee_usd_total,
+        'legacy_fee_ngn_total':         fee_data['legacy_fees_ngn'],
+        'legacy_fee_usd_total':         fee_data['legacy_fees_usd'],
+        'new_fee_ngn_total':            fee_data['new_fees_ngn'],
+        'new_fee_usd_total':            fee_data['new_fees_usd'],
         'processing_fee_ngn_total':     processing_fee_ngn_total,
         'processing_fee_usd_total':     processing_fee_usd_total,
         'total_platform_revenue_ngn':   total_platform_revenue_ngn,

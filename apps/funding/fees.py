@@ -19,6 +19,7 @@ Founder Withdrawal Fee:
 
 All monetary values are in NGN (Naira) unless stated otherwise.
 """
+from datetime import datetime, timezone as dt_timezone
 from decimal import Decimal, ROUND_HALF_UP
 
 NGN_PER_USD = Decimal('1600')
@@ -32,6 +33,17 @@ PAYSTACK_LOCAL_CAP      = Decimal('2000')   # max Paystack fee for local txns
 
 ADMIN_RATE = Decimal('0.02')    # 2% platform admin fee (legacy withdrawals)
 WITHDRAWAL_FEE_RATE = Decimal('0.04')   # 4% fee on each founder withdrawal
+
+# Platform revenue: investments before this date earn the 2% admin fee,
+# investments from this date on earn the 4% fee.
+FEE_CHANGE_DATE = datetime(2026, 10, 22, tzinfo=dt_timezone.utc)
+
+
+def platform_fee_rate(created_at) -> Decimal:
+    """Fee rate counted as platform revenue for an investment made at created_at."""
+    if created_at and created_at < FEE_CHANGE_DATE:
+        return ADMIN_RATE
+    return WITHDRAWAL_FEE_RATE
 
 
 def paystack_fee_ngn(amount_ngn: Decimal, is_international: bool = False) -> Decimal:
@@ -143,23 +155,34 @@ def platform_fee_summary():
     except Exception:
         srt_investments = []
 
-    adm_fees  = Decimal('0')
+    legacy_fees = Decimal('0')   # 2% on investments before FEE_CHANGE_DATE
+    new_fees    = Decimal('0')   # 4% on investments from FEE_CHANGE_DATE on
     gross_direct = Decimal('0')
     gross_srt    = Decimal('0')
     txn_count = 0
 
+    def add_fee(gross, created_at):
+        nonlocal legacy_fees, new_fees
+        rate = platform_fee_rate(created_at)
+        fee = (rate * gross).quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)
+        if rate == ADMIN_RATE:
+            legacy_fees += fee
+        else:
+            new_fees += fee
+
     for inv in direct_investments:
         g = investment_ngn(inv)
         gross_direct += g
-        adm_fees += admin_fee_ngn(g)
+        add_fee(g, inv.created_at)
         txn_count += 1
 
     for inv in srt_investments:
         g = srt_investment_ngn(inv.tokens_invested)
         gross_srt += g
-        adm_fees += admin_fee_ngn(g)
+        add_fee(g, inv.created_at)
         txn_count += 1
 
+    adm_fees    = legacy_fees + new_fees
     gross_total = gross_direct + gross_srt
     net_total   = max(Decimal('0'), gross_total - adm_fees)
 
@@ -179,6 +202,10 @@ def platform_fee_summary():
         'gross_total_usd':   to_usd(gross_total),
         'admin_fees_usd':    to_usd(adm_fees),
         'total_fees_usd':    to_usd(adm_fees),
+        'legacy_fees_ngn':   legacy_fees.quantize(Decimal('0.01')),
+        'legacy_fees_usd':   to_usd(legacy_fees),
+        'new_fees_ngn':      new_fees.quantize(Decimal('0.01')),
+        'new_fees_usd':      to_usd(new_fees),
         'total_transactions': txn_count,
     }
 
