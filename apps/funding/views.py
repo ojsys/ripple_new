@@ -15,6 +15,7 @@ from .models import FounderWithdrawalRequest
 from .forms import FounderWithdrawalForm
 from .fees import summarise_project_fees, WITHDRAWAL_FEE_RATE
 from .paystack_transfer import sync_withdrawal_status, sync_processing_withdrawals
+from .emails import send_withdrawal_request_to_admin, send_withdrawal_request_to_founder
 
 
 @login_required
@@ -62,6 +63,8 @@ def founder_withdrawal_request(request, project_id):
                 withdrawal.bank_name = bank_display
                 withdrawal.bank_code = selected_code
                 withdrawal.save()
+                send_withdrawal_request_to_admin(withdrawal)
+                send_withdrawal_request_to_founder(withdrawal)
                 messages.success(
                     request,
                     f'Withdrawal request for ${withdrawal.amount_usd:,.2f} submitted successfully! '

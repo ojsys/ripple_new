@@ -24,18 +24,14 @@ from .email_utils import (
     send_withdrawal_request_to_admin,
     send_withdrawal_completed_to_user,
     send_withdrawal_rejected_to_user,
-    send_venture_withdrawal_request_to_founder,
-    send_venture_withdrawal_request_to_admin,
-    send_venture_withdrawal_completed_to_founder,
-    send_venture_withdrawal_rejected_to_founder,
 )
 
 from .models import (
     TokenPackage, PartnerCapitalAccount, Venture,
     VentureInvestment, SRTTransaction, TokenPurchase, TokenPurchaseIntent,
-    TokenWithdrawal, VentureTokenWithdrawal,
+    TokenWithdrawal,
 )
-from .forms import WithdrawalForm, InvestmentModifyForm, SRTProjectInvestmentForm, VentureWithdrawalForm
+from .forms import WithdrawalForm, InvestmentModifyForm, SRTProjectInvestmentForm
 from .paystack_utils import verify_transaction
 
 
@@ -1173,107 +1169,27 @@ def invest_in_project(request, project_id):
 # VENTURE FOUNDER TOKEN WITHDRAWALS
 # ============================================
 
+# Founder withdrawals are handled in one place (apps.funding). These old SRT
+# URLs stay alive so existing links and emails land on the right page.
+
 @login_required
 def venture_withdraw_tokens(request, project_id):
-    """Venture founder requests withdrawal of raised SRT tokens"""
-    from apps.projects.models import Project
-    project = get_object_or_404(Project, id=project_id, creator=request.user, listing_type='venture', status='approved')
-    available_tokens = VentureTokenWithdrawal.get_available_tokens(project)
-
-    pending_withdrawals = VentureTokenWithdrawal.objects.filter(
-        project=project,
-        status__in=['pending', 'approved', 'processing']
-    )
-
-    if request.method == 'POST':
-        form = VentureWithdrawalForm(request.POST, project=project)
-        if form.is_valid():
-            withdrawal = form.save(commit=False)
-            withdrawal.project = project
-            withdrawal.founder = request.user
-            withdrawal.save()
-
-            send_venture_withdrawal_request_to_founder(withdrawal)
-            send_venture_withdrawal_request_to_admin(withdrawal)
-
-            messages.success(
-                request,
-                f'Withdrawal request for {withdrawal.tokens:.2f} SRT submitted! '
-                f'You will receive ₦{withdrawal.amount_ngn:,.2f} after the 4% fee.'
-            )
-            return redirect('srt:venture_withdrawal_detail', reference=withdrawal.reference)
-    else:
-        form = VentureWithdrawalForm(project=project)
-
-    context = {
-        'project': project,
-        'form': form,
-        'available_tokens': available_tokens,
-        'pending_withdrawals': pending_withdrawals,
-    }
-    return render(request, 'srt/venture_withdraw_tokens.html', context)
+    return redirect('funding:founder_withdrawal_request', project_id=project_id)
 
 
 @login_required
 def venture_withdrawal_detail(request, reference):
-    """View details of a venture token withdrawal"""
-    withdrawal = get_object_or_404(
-        VentureTokenWithdrawal,
-        reference=reference,
-        founder=request.user
-    )
-    context = {'withdrawal': withdrawal}
-    return render(request, 'srt/venture_withdrawal_detail.html', context)
+    return redirect('funding:founder_withdrawal_detail', reference=reference)
 
 
 @login_required
 def my_venture_withdrawals(request):
-    """List all venture token withdrawals for the current founder"""
-    status_filter = request.GET.get('status', '')
-    withdrawals = VentureTokenWithdrawal.objects.filter(founder=request.user)
-
-    if status_filter:
-        withdrawals = withdrawals.filter(status=status_filter)
-
-    stats = {
-        'total_withdrawn': VentureTokenWithdrawal.objects.filter(
-            founder=request.user, status='completed'
-        ).aggregate(total=Sum('tokens'))['total'] or 0,
-        'pending_count': VentureTokenWithdrawal.objects.filter(
-            founder=request.user, status='pending'
-        ).count(),
-        'completed_count': VentureTokenWithdrawal.objects.filter(
-            founder=request.user, status='completed'
-        ).count(),
-    }
-
-    paginator = Paginator(withdrawals, 10)
-    page = request.GET.get('page', 1)
-    withdrawals = paginator.get_page(page)
-
-    context = {
-        'withdrawals': withdrawals,
-        'stats': stats,
-        'current_status': status_filter,
-    }
-    return render(request, 'srt/my_venture_withdrawals.html', context)
+    return redirect('funding:founder_withdrawals')
 
 
 @login_required
-@require_POST
 def cancel_venture_withdrawal(request, reference):
-    """Cancel a pending venture token withdrawal"""
-    withdrawal = get_object_or_404(
-        VentureTokenWithdrawal,
-        reference=reference,
-        founder=request.user,
-        status='pending'
-    )
-    if withdrawal.cancel():
-        messages.success(request, 'Withdrawal request cancelled successfully.')
-    else:
-        messages.error(request, 'Unable to cancel this withdrawal request.')
-    return redirect('srt:venture_withdraw_tokens', project_id=withdrawal.project_id)
+    return redirect('funding:founder_withdrawal_detail', reference=reference)
 
 
 # ============================================
@@ -1508,32 +1424,15 @@ def _handle_transfer_event(event, data):
     if not reference:
         return
 
-    # Locate the withdrawal by reference — check VentureTokenWithdrawal first
-    withdrawal = None
-    withdrawal_type = None
     try:
-        withdrawal = VentureTokenWithdrawal.objects.get(reference=reference)
-        withdrawal_type = 'venture'
-    except VentureTokenWithdrawal.DoesNotExist:
-        pass
-
-    if withdrawal is None:
-        try:
-            withdrawal = TokenWithdrawal.objects.get(reference=reference)
-            withdrawal_type = 'token'
-        except TokenWithdrawal.DoesNotExist:
-            pass
-
-    if withdrawal is None:
+        withdrawal = TokenWithdrawal.objects.get(reference=reference)
+    except TokenWithdrawal.DoesNotExist:
         return
 
     if event == 'transfer.success':
         if withdrawal.status in ('processing', 'approved'):
             withdrawal.complete(payment_ref=transfer_code or reference)
-            if withdrawal_type == 'venture':
-                send_venture_withdrawal_completed_to_founder(withdrawal)
-            else:
-                send_withdrawal_completed_to_user(withdrawal)
+            send_withdrawal_completed_to_user(withdrawal)
 
     elif event == 'transfer.failed':
         if withdrawal.status == 'processing':

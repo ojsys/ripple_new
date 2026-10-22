@@ -2,7 +2,7 @@ from django import forms
 from django.core.validators import MinValueValidator
 from decimal import Decimal
 
-from .models import TokenWithdrawal, VentureTokenWithdrawal
+from .models import TokenWithdrawal
 
 
 class WithdrawalForm(forms.ModelForm):
@@ -185,75 +185,3 @@ class SRTProjectInvestmentForm(forms.Form):
                     f'Insufficient tokens. You have {self.account.available_tokens:.2f} SRT available.'
                 )
         return amount
-
-
-class VentureWithdrawalForm(forms.ModelForm):
-    """Form for venture founders to withdraw raised SRT tokens"""
-
-    tokens = forms.DecimalField(
-        min_value=Decimal('100.00'),
-        max_digits=15,
-        decimal_places=2,
-        widget=forms.NumberInput(attrs={
-            'class': 'form-control form-control-lg',
-            'placeholder': 'Enter amount in SRT',
-            'step': '0.01',
-            'min': '100',
-        }),
-        help_text='Minimum withdrawal: 100 SRT'
-    )
-
-    bank_name = forms.ChoiceField(
-        choices=[('', 'Select Your Bank')] + TokenWithdrawal.BANK_CHOICES_GROUPED,
-        widget=forms.Select(attrs={
-            'class': 'form-select form-select-lg',
-        })
-    )
-
-    account_number = forms.CharField(
-        max_length=20,
-        widget=forms.TextInput(attrs={
-            'class': 'form-control form-control-lg',
-            'placeholder': 'Enter 10-digit account number',
-            'pattern': '[0-9]{10}',
-            'maxlength': '10',
-        })
-    )
-
-    account_name = forms.CharField(
-        max_length=200,
-        widget=forms.TextInput(attrs={
-            'class': 'form-control form-control-lg',
-            'placeholder': 'Account holder name',
-        })
-    )
-
-    class Meta:
-        model = VentureTokenWithdrawal
-        fields = ['tokens', 'bank_name', 'account_number', 'account_name']
-
-    def __init__(self, *args, project=None, **kwargs):
-        self.project = project
-        super().__init__(*args, **kwargs)
-
-    def clean_tokens(self):
-        tokens = self.cleaned_data.get('tokens')
-        if tokens and tokens < Decimal('100'):
-            raise forms.ValidationError('Minimum withdrawal is 100 SRT.')
-        if tokens and self.project:
-            available = VentureTokenWithdrawal.get_available_tokens(self.project)
-            if tokens > available:
-                raise forms.ValidationError(
-                    f'Insufficient tokens. {available:.2f} SRT available for withdrawal.'
-                )
-        return tokens
-
-    def clean_account_number(self):
-        account_number = self.cleaned_data.get('account_number')
-        if account_number:
-            account_number = account_number.replace(' ', '').replace('-', '')
-            if not account_number.isdigit():
-                raise forms.ValidationError('Account number must contain only digits.')
-            if len(account_number) != 10:
-                raise forms.ValidationError('Account number must be exactly 10 digits.')
-        return account_number

@@ -21,7 +21,7 @@ def analytics_dashboard(request):
     from apps.projects.models import Project
     from apps.funding.models import Investment, Pledge, FounderWithdrawalRequest
     from apps.funding.fees import platform_fee_summary
-    from apps.srt.models import PartnerCapitalAccount, TokenPurchase, Venture, VentureInvestment, TokenWithdrawal, VentureTokenWithdrawal
+    from apps.srt.models import PartnerCapitalAccount, TokenPurchase, Venture, VentureInvestment, TokenWithdrawal
     from apps.incubator.models import IncubatorApplication
     from apps.cms.models import Contact, NewsletterSubscriber
 
@@ -174,12 +174,6 @@ def analytics_dashboard(request):
         total_pending_amount = Sum('amount_usd', filter=Q(status__in=['pending','approved','processing'])),
     )
     fwr_pending_action = (fwr_stats['pending_count'] or 0) + (fwr_stats['approved_count'] or 0)
-
-    # Venture SRT withdrawals (VentureTokenWithdrawal)
-    vtw_pending = VentureTokenWithdrawal.objects.filter(status='pending').count()
-    vtw_completed_ngn = VentureTokenWithdrawal.objects.filter(
-        status='completed'
-    ).aggregate(total=Sum('amount_ngn'))['total'] or 0
 
     recent_founder_withdrawals = FounderWithdrawalRequest.objects.select_related(
         'founder', 'project'
@@ -345,8 +339,6 @@ def analytics_dashboard(request):
         'fwr_total_paid_out':     fwr_stats['total_paid_out'] or 0,
         'fwr_total_pending_amount': fwr_stats['total_pending_amount'] or 0,
         'fwr_pending_action':     fwr_pending_action,
-        'vtw_pending':            vtw_pending,
-        'vtw_completed_ngn':      vtw_completed_ngn,
         'recent_founder_withdrawals': recent_founder_withdrawals,
 
         # Platform revenue
@@ -513,7 +505,8 @@ def srt_analytics(request):
     wd_pending_count  = pending_wd['count'] or 0
 
     # ------------------------------------------------------------------
-    # VENTURE-FOUNDER WITHDRAWALS  (founders cashing out raised SRT)
+    # VENTURE-FOUNDER WITHDRAWALS  (old SRT withdraw page; new requests go
+    # through funding.FounderWithdrawalRequest)
     # ------------------------------------------------------------------
     vtw_completed = VentureTokenWithdrawal.objects.filter(status='completed').aggregate(
         tokens=Sum('tokens'), ngn=Sum('amount_ngn'), fee=Sum('fee'), count=Count('id'),
@@ -521,9 +514,6 @@ def srt_analytics(request):
     vtw_completed_tokens = vtw_completed['tokens'] or Decimal('0')
     vtw_completed_ngn    = vtw_completed['ngn'] or Decimal('0')
     vtw_fees             = vtw_completed['fee'] or Decimal('0')
-    vtw_pending_count    = VentureTokenWithdrawal.objects.filter(
-        status__in=['pending', 'approved', 'processing']
-    ).count()
 
     # ------------------------------------------------------------------
     # VENTURES / PROJECTS RAISING SRT
@@ -666,7 +656,6 @@ def srt_analytics(request):
         'vtw_completed_tokens':     vtw_completed_tokens,
         'vtw_completed_ngn':        vtw_completed_ngn,
         'vtw_fees':                 vtw_fees,
-        'vtw_pending_count':        vtw_pending_count,
 
         # Ventures / projects
         'total_srt_raised_projects': total_srt_raised_projects,

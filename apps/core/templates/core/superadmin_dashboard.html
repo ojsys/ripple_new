@@ -750,19 +750,9 @@
                             <span>Total Paid (NGN)</span>
                             <strong>₦{{ srt_total_ngn_withdrawn|floatformat:0|intcomma }}</strong>
                         </div>
-                        <div class="d-flex justify-content-between text-warning mb-4">
-                            <span>Pending</span>
-                            <strong>{{ srt_pending_withdrawals }}</strong>
-                        </div>
-                        <hr>
-                        <h6 class="text-muted mb-3">Venture Token Withdrawals (Founders)</h6>
-                        <div class="d-flex justify-content-between mb-2">
-                            <span>Total Paid (NGN)</span>
-                            <strong>₦{{ vtw_completed_ngn|floatformat:0|intcomma }}</strong>
-                        </div>
                         <div class="d-flex justify-content-between text-warning">
                             <span>Pending</span>
-                            <strong>{{ vtw_pending }}</strong>
+                            <strong>{{ srt_pending_withdrawals }}</strong>
                         </div>
                     </div>
                 </div>
