@@ -105,6 +105,7 @@ TEMPLATES = [
                 'django.contrib.messages.context_processors.messages',
                 'apps.cms.context_processors.site_settings',
                 'apps.cms.context_processors.social_links',
+                'apps.cms.context_processors.impersonation',
             ],
         },
     },

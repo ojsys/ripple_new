@@ -1,5 +1,6 @@
 from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin
+from django.urls import reverse
 from django.utils.html import format_html
 from .models import (
     CustomUser, FounderProfile, InvestorProfile, PartnerProfile,
@@ -10,13 +11,14 @@ from .models import (
 @admin.register(CustomUser)
 class CustomUserAdmin(UserAdmin):
     list_display = ['email', 'get_full_name', 'user_type', 'is_active',
-                    'registration_fee_paid', 'email_verified', 'date_joined']
+                    'registration_fee_paid', 'email_verified', 'date_joined', 'login_as_link']
+    readonly_fields = ['login_as_link']
     list_filter = ['user_type', 'is_active', 'registration_fee_paid', 'email_verified', 'is_staff']
     search_fields = ['email', 'first_name', 'last_name', 'phone_number']
     ordering = ['-date_joined']
 
     fieldsets = (
-        (None, {'fields': ('email', 'password')}),
+        (None, {'fields': ('email', 'password', 'login_as_link')}),
         ('Personal Info', {
             'fields': ('first_name', 'last_name', 'phone_number', 'user_type')
         }),
@@ -43,6 +45,27 @@ class CustomUserAdmin(UserAdmin):
                        'phone_number', 'user_type'),
         }),
     )
+
+    def login_as_link(self, obj):
+        if not obj.pk or obj.is_superuser or not obj.is_active:
+            return '—'
+        return format_html(
+            '<a href="{}" style="color:#dc2626; font-weight:600;">Log in as user</a>',
+            reverse('accounts:start_impersonation', args=[obj.pk]),
+        )
+    login_as_link.short_description = 'Support'
+
+    # Only superusers can impersonate, so hide the link from other staff
+    def get_list_display(self, request):
+        cols = super().get_list_display(request)
+        return cols if request.user.is_superuser else [c for c in cols if c != 'login_as_link']
+
+    def get_fieldsets(self, request, obj=None):
+        fieldsets = super().get_fieldsets(request, obj)
+        if obj is None or request.user.is_superuser:
+            return fieldsets
+        return [(name, {**opts, 'fields': tuple(f for f in opts['fields'] if f != 'login_as_link')})
+                for name, opts in fieldsets]
 
     def save_model(self, request, obj, form, change):
         """Auto-generate username from email if not provided."""

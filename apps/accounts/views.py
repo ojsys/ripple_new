@@ -318,6 +318,11 @@ def user_login(request):
 @require_GET
 def user_logout(request):
     """Handle user logout."""
+    from .impersonation import get_impersonator
+    if get_impersonator(request):
+        # Logging out while impersonating would end the admin's session too
+        messages.info(request, 'Use "Switch back" in the red bar to stop viewing as this user.')
+        return redirect('accounts:dashboard')
     logout(request)
     return redirect('projects:home')
 

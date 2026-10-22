@@ -13,3 +13,11 @@ def site_settings(request):
     return {
         'site_settings': settings
     }
+
+
+def impersonation(request):
+    """Superuser behind an impersonated session, for the banner in base.html."""
+    from apps.accounts.impersonation import get_impersonator
+    if not hasattr(request, 'session'):
+        return {}
+    return {'impersonator': get_impersonator(request)}

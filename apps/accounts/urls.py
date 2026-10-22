@@ -1,5 +1,5 @@
 from django.urls import path
-from apps.accounts import views
+from apps.accounts import views, impersonation
 from django.contrib.auth import views as auth_views
 
 app_name = 'accounts'
@@ -9,6 +9,10 @@ urlpatterns = [
     path('login/', views.user_login, name='login'),
     path('logout/', views.user_logout, name='logout'),
     path('dashboard/', views.dashboard, name='dashboard'),
+
+    # Superuser support: log in as a user and switch back
+    path('impersonate/stop/', impersonation.stop_impersonation, name='stop_impersonation'),
+    path('impersonate/<int:user_id>/', impersonation.start_impersonation, name='start_impersonation'),
 
     # Password reset URLs with custom templates
     path('password_reset/',

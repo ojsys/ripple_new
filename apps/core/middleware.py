@@ -15,6 +15,7 @@ class ProfileCompletionMiddleware:
         if request.user.is_authenticated:
             exempt_paths = [
                 '/accounts/logout/',
+                '/accounts/impersonate/',
                 '/accounts/complete-profile/',
                 '/static/',
                 '/media/',
