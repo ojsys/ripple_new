@@ -60,7 +60,7 @@
                     <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
                 </div>
                 <div class="modal-body p-4">
-                    <p class="text-muted mb-4">Select the venture project you want to withdraw investment funds from.</p>
+                    <p class="text-muted mb-4">Select the venture project you want to withdraw investment funds from. A 4% withdrawal fee is deducted from each withdrawal.</p>
                     <div class="d-flex flex-column gap-3">
                         {% for item in venture_projects %}
                         <a href="{% url 'funding:founder_withdrawal_request' item.project.id %}"
@@ -104,7 +104,7 @@
         <div class="col-md-4">
             <div class="stat-card d-flex justify-content-between align-items-center">
                 <div>
-                    <p class="text-muted mb-1 small">Pending</p>
+                    <p class="text-muted mb-1 small">In Progress</p>
                     <h4 class="mb-0 fw-bold" style="color: #d97706;">{{ stats.pending_count }}</h4>
                 </div>
                 <div style="width:48px;height:48px;background:#fef3c7;border-radius:12px;display:flex;align-items:center;justify-content:center;">
@@ -151,7 +151,8 @@
                             <th class="px-4 py-3">Reference</th>
                             <th class="py-3">Project</th>
                             <th class="py-3">Amount (USD)</th>
-                            <th class="py-3">Amount (NGN)</th>
+                            <th class="py-3">Fee</th>
+                            <th class="py-3">You Receive (NGN)</th>
                             <th class="py-3">Bank</th>
                             <th class="py-3">Date</th>
                             <th class="py-3">Status</th>
@@ -164,6 +165,7 @@
                             <td class="px-4 py-3 font-monospace">{{ wr.reference }}</td>
                             <td class="py-3">{{ wr.project.title|truncatechars:25 }}</td>
                             <td class="py-3 fw-bold" style="color: var(--teal-dark);">${{ wr.amount_usd|floatformat:2|intcomma }}</td>
+                            <td class="py-3 text-muted small">{% if wr.is_legacy_fee %}{{ wr.fee_percent_display }} (on investments){% else %}{{ wr.fee_percent_display }} · ${{ wr.fee_usd|floatformat:2|intcomma }}{% endif %}</td>
                             <td class="py-3 text-muted">₦{{ wr.amount_ngn|floatformat:0|intcomma }}</td>
                             <td class="py-3">
                                 {{ wr.bank_name }}<br>

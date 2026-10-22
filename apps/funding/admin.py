@@ -1,4 +1,4 @@
-from django.contrib import admin
+from django.contrib import admin, messages
 from django.utils.html import format_html
 from django.utils import timezone
 from .models import Investment, InvestmentTerm, Pledge, FounderWithdrawalRequest
@@ -102,7 +102,7 @@ class PledgeAdmin(admin.ModelAdmin):
 @admin.register(FounderWithdrawalRequest)
 class FounderWithdrawalRequestAdmin(admin.ModelAdmin):
     list_display = [
-        'reference', 'founder', 'project', 'amount_usd_display', 'amount_ngn_display',
+        'reference', 'founder', 'project', 'amount_usd_display', 'fee_display', 'amount_ngn_display',
         'bank_name', 'bank_code_display', 'account_number', 'status_badge', 'created_at'
     ]
     list_filter = ['status', 'created_at']
@@ -111,17 +111,18 @@ class FounderWithdrawalRequestAdmin(admin.ModelAdmin):
         'project__title', 'reference', 'account_number', 'account_name'
     ]
     readonly_fields = [
-        'reference', 'amount_ngn', 'created_at', 'processed_at', 'completed_at',
+        'reference', 'amount_ngn', 'fee_rate', 'fee_usd', 'fee_ngn',
+        'created_at', 'processed_at', 'completed_at',
         'paystack_recipient_code', 'paystack_transfer_code', 'transfer_initiated_at',
     ]
     # bank_code must remain editable so admins can fill it for old requests
     raw_id_fields = ['founder', 'project', 'processed_by']
     date_hierarchy = 'created_at'
-    actions = ['mark_approved', 'initiate_paystack_transfer', 'mark_completed', 'mark_rejected']
+    actions = ['mark_approved', 'initiate_paystack_transfer', 'check_transfer_status', 'mark_completed', 'mark_rejected']
 
     fieldsets = (
         ('Request Details', {
-            'fields': ('reference', 'founder', 'project', 'amount_usd', 'amount_ngn', 'notes')
+            'fields': ('reference', 'founder', 'project', 'amount_usd', 'fee_rate', 'fee_usd', 'fee_ngn', 'amount_ngn', 'notes')
         }),
         ('Bank Account', {
             'fields': ('bank_name', 'bank_code', 'account_number', 'account_name')
@@ -148,9 +149,15 @@ class FounderWithdrawalRequestAdmin(admin.ModelAdmin):
         return f"${obj.amount_usd:,.2f}"
     amount_usd_display.short_description = 'Amount (USD)'
 
+    def fee_display(self, obj):
+        if obj.is_legacy_fee:
+            return f"{obj.fee_percent_display} (legacy)"
+        return f"{obj.fee_percent_display} · ${obj.fee_usd:,.2f}"
+    fee_display.short_description = 'Fee'
+
     def amount_ngn_display(self, obj):
         return f"₦{obj.amount_ngn:,.2f}"
-    amount_ngn_display.short_description = 'Amount (NGN)'
+    amount_ngn_display.short_description = 'Payout (NGN)'
 
     def status_badge(self, obj):
         colors = {
@@ -214,6 +221,18 @@ class FounderWithdrawalRequestAdmin(admin.ModelAdmin):
         for msg in fail_msgs:
             self.message_user(request, msg, level='ERROR')
     initiate_paystack_transfer.short_description = "Initiate Paystack transfer for approved requests"
+
+    def check_transfer_status(self, request, queryset):
+        from .paystack_transfer import sync_withdrawal_status
+        levels = {'completed': messages.SUCCESS, 'failed': messages.WARNING, 'error': messages.ERROR}
+        checked = 0
+        for wr in queryset.filter(status='processing'):
+            outcome, msg = sync_withdrawal_status(wr)
+            checked += 1
+            self.message_user(request, f"{wr.reference}: {msg}", level=levels.get(outcome, messages.INFO))
+        if not checked:
+            self.message_user(request, "No processing withdrawals selected.", level=messages.WARNING)
+    check_transfer_status.short_description = "Check Paystack transfer status (processing → completed)"
 
     def mark_completed(self, request, queryset):
         count = 0

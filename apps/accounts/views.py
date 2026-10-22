@@ -574,7 +574,6 @@ def dashboard(request):
 
         # Founder-specific context
         from apps.funding.models import FounderWithdrawalRequest
-        from apps.funding.fees import summarise_project_fees
         from decimal import Decimal
         from django.db.models import Sum
         created_projects = Project.objects.filter(creator=user).order_by('-created_at')
@@ -597,13 +596,11 @@ def dashboard(request):
             founder=user, status='completed'
         ).aggregate(total=Sum('amount_usd'))['total'] or Decimal('0')
 
-        # Net available balance = sum of net totals across all ventures minus locked/completed withdrawals
+        # Available balance across ventures (the 4% withdrawal fee is taken at payout)
         venture_projects = [p for p in created_projects_list if p.listing_type == 'venture' and p.status == 'approved']
-        total_net_usd = sum(summarise_project_fees(p)['net_total_usd'] for p in venture_projects)
-        locked_usd = FounderWithdrawalRequest.objects.filter(
-            founder=user, status__in=['pending', 'approved', 'processing']
-        ).aggregate(total=Sum('amount_usd'))['total'] or Decimal('0')
-        total_available_usd = max(Decimal('0'), total_net_usd - locked_usd - total_withdrawn_usd)
+        total_available_usd = sum(
+            (FounderWithdrawalRequest.get_available_amount(p) for p in venture_projects), Decimal('0')
+        )
 
         context.update({
             'created_projects': created_projects,

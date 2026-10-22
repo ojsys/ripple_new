@@ -170,6 +170,9 @@ PAYSTACK_PUBLIC_KEY = config('PAYSTACK_PUBLIC_KEY', default='')
 PAYSTACK_SECRET_KEY = config('PAYSTACK_SECRET_KEY', default='')
 PAYSTACK_CALLBACK_URL = 'payment_callback'
 
+# Shared secret for scripts/check_founder_withdrawals.js → /funding/staff/withdrawals/sync/api/
+WITHDRAWAL_SYNC_TOKEN = config('WITHDRAWAL_SYNC_TOKEN', default='')
+
 PAYSTACK_SETTINGS = {
     'BUTTON_ID': 'pay-button',
     'SUCCESS_URL': 'payment_success',

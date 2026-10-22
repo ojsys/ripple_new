@@ -1,0 +1,120 @@
+{% extends 'base.html' %}
+{% load humanize %}
+
+{% block title %}Founder Withdrawal Transfers - StartUpRipple{% endblock %}
+
+{% block content %}
+<div class="container py-5" style="margin-top: 70px;">
+
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+        <div>
+            <h2 class="mb-1">Founder Withdrawal Transfers</h2>
+            <p class="text-muted mb-0">
+                Withdrawals that are approved or waiting on Paystack. Processing transfers are
+                checked automatically every 6 hours; use "Check now" to check them immediately.
+            </p>
+        </div>
+        <div class="d-flex align-items-center gap-2">
+            <span class="badge bg-warning text-dark fs-6 px-3 py-2">
+                {{ processing_count }} processing
+            </span>
+            <form method="post" action="{% url 'funding:staff_sync_founder_withdrawals' %}">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-primary" {% if not processing_count %}disabled{% endif %}>
+                    <i class="fas fa-sync-alt me-1"></i>Check all now
+                </button>
+            </form>
+        </div>
+    </div>
+
+    {% if messages %}
+        {% for message in messages %}
+        <div class="alert alert-{% if message.tags == 'error' %}danger{% else %}{{ message.tags }}{% endif %} alert-dismissible fade show" role="alert">
+            {{ message }}
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+        {% endfor %}
+    {% endif %}
+
+    {% if in_flight %}
+    <div class="table-responsive border rounded mb-5">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>Reference</th>
+                    <th>Founder / Project</th>
+                    <th class="text-end">Requested</th>
+                    <th class="text-end">Fee</th>
+                    <th class="text-end">Payout</th>
+                    <th>Status</th>
+                    <th>Transfer started</th>
+                    <th class="text-end">Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for wr in in_flight %}
+                <tr>
+                    <td class="font-monospace small">{{ wr.reference }}</td>
+                    <td>
+                        {{ wr.founder.get_full_name|default:wr.founder.email }}<br>
+                        <small class="text-muted">{{ wr.project.title|truncatechars:30 }}</small>
+                    </td>
+                    <td class="text-end">${{ wr.amount_usd|floatformat:2|intcomma }}</td>
+                    <td class="text-end small">{{ wr.fee_percent_display }}{% if not wr.is_legacy_fee %}<br><span class="text-muted">${{ wr.fee_usd|floatformat:2|intcomma }}</span>{% endif %}</td>
+                    <td class="text-end">₦{{ wr.amount_ngn|floatformat:2|intcomma }}</td>
+                    <td>
+                        <span class="badge {% if wr.status == 'processing' %}bg-info text-dark{% else %}bg-primary{% endif %}">{{ wr.get_status_display }}</span>
+                        {% if wr.admin_notes %}<div class="small text-muted mt-1" style="max-width: 260px; white-space: pre-line;">{{ wr.admin_notes|truncatechars:160 }}</div>{% endif %}
+                    </td>
+                    <td class="text-nowrap small">
+                        {% if wr.transfer_initiated_at %}{{ wr.transfer_initiated_at|date:"M d, Y g:i A" }}{% else %}<span class="text-muted">Not started</span>{% endif %}
+                    </td>
+                    <td class="text-end">
+                        {% if wr.status == 'processing' %}
+                        <form method="post" action="{% url 'funding:staff_sync_founder_withdrawals' %}" class="d-inline">
+                            {% csrf_token %}
+                            <input type="hidden" name="reference" value="{{ wr.reference }}">
+                            <button type="submit" class="btn btn-sm btn-outline-primary">Check now</button>
+                        </form>
+                        {% else %}
+                        <a href="{% url 'admin:funding_founderwithdrawalrequest_change' wr.pk %}" class="btn btn-sm btn-outline-secondary">Open in admin</a>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="alert alert-success mb-5">No founder withdrawals are waiting on a transfer.</div>
+    {% endif %}
+
+    {% if recently_completed %}
+    <h5 class="mb-3">Recently completed</h5>
+    <div class="table-responsive border rounded">
+        <table class="table table-sm align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>Reference</th>
+                    <th>Founder</th>
+                    <th class="text-end">Payout</th>
+                    <th>Paystack ref</th>
+                    <th>Completed</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for wr in recently_completed %}
+                <tr>
+                    <td class="font-monospace small">{{ wr.reference }}</td>
+                    <td>{{ wr.founder.get_full_name|default:wr.founder.email }}</td>
+                    <td class="text-end">₦{{ wr.amount_ngn|floatformat:2|intcomma }}</td>
+                    <td class="font-monospace small">{{ wr.payment_reference|default:"—" }}</td>
+                    <td class="small">{{ wr.completed_at|date:"M d, Y g:i A" }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

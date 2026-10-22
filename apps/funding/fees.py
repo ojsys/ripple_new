@@ -10,8 +10,12 @@ Payment Processing (International):
   3.9% + ₦100 flat fee
   (No cap stated)
 
-Platform Admin:
-  2% of the gross NGN transaction amount
+Platform Admin (legacy):
+  2% of the gross NGN transaction amount — applied to founder withdrawals
+  requested before the 4% withdrawal fee was introduced.
+
+Founder Withdrawal Fee:
+  4% of each withdrawal amount, deducted from the payout
 
 All monetary values are in NGN (Naira) unless stated otherwise.
 """
@@ -26,7 +30,8 @@ PAYSTACK_FLAT_FEE       = Decimal('100')
 PAYSTACK_FLAT_THRESHOLD = Decimal('2500')   # ₦100 waived if amount < this
 PAYSTACK_LOCAL_CAP      = Decimal('2000')   # max Paystack fee for local txns
 
-ADMIN_RATE = Decimal('0.02')    # 2% platform admin fee
+ADMIN_RATE = Decimal('0.02')    # 2% platform admin fee (legacy withdrawals)
+WITHDRAWAL_FEE_RATE = Decimal('0.04')   # 4% fee on each founder withdrawal
 
 
 def paystack_fee_ngn(amount_ngn: Decimal, is_international: bool = False) -> Decimal:

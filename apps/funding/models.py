@@ -4,7 +4,7 @@ from django.utils import timezone
 from django.conf import settings
 from django.db import transaction
 from django.db.models import F, ExpressionWrapper, FloatField, Sum
-from decimal import Decimal
+from decimal import Decimal, ROUND_HALF_UP
 import uuid
 
 # Assuming Project model is in apps.projects
@@ -165,8 +165,21 @@ class FounderWithdrawalRequest(models.Model):
         max_digits=15,
         decimal_places=2,
         default=Decimal('0.00'),
-        help_text="Equivalent amount in NGN (amount_usd * rate)"
+        help_text="NGN paid out to the founder (net of the withdrawal fee)"
     )
+
+    # Withdrawal fee. fee_rate is NULL for legacy requests made before the 4%
+    # withdrawal fee existed — those paid a 2% admin fee on the investment pool
+    # instead, so amount_usd was already net and is paid out in full.
+    fee_rate = models.DecimalField(
+        max_digits=5,
+        decimal_places=4,
+        null=True,
+        blank=True,
+        help_text="Withdrawal fee rate applied to this request (e.g. 0.0400 = 4%). Empty = legacy 2% admin fee."
+    )
+    fee_usd = models.DecimalField(max_digits=12, decimal_places=2, default=Decimal('0.00'))
+    fee_ngn = models.DecimalField(max_digits=15, decimal_places=2, default=Decimal('0.00'))
 
     # Bank account details
     bank_name = models.CharField(max_length=200, help_text="Recipient bank name")
@@ -208,23 +221,65 @@ class FounderWithdrawalRequest(models.Model):
     def save(self, *args, **kwargs):
         if not self.reference:
             self.reference = f"FWR-{uuid.uuid4().hex[:10].upper()}"
-        self.amount_ngn = self.amount_usd * self.NGN_RATE
+        if self._state.adding and self.fee_rate is None:
+            from apps.funding.fees import WITHDRAWAL_FEE_RATE
+            self.fee_rate = WITHDRAWAL_FEE_RATE
+        if self.fee_rate is None:
+            # Legacy request: amount_usd was already net of the 2% admin fee
+            self.fee_usd = Decimal('0.00')
+            self.fee_ngn = Decimal('0.00')
+            self.amount_ngn = self.amount_usd * self.NGN_RATE
+        else:
+            self.fee_usd = (self.amount_usd * self.fee_rate).quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)
+            self.fee_ngn = self.fee_usd * self.NGN_RATE
+            self.amount_ngn = (self.amount_usd - self.fee_usd) * self.NGN_RATE
         super().save(*args, **kwargs)
+
+    @property
+    def is_legacy_fee(self):
+        return self.fee_rate is None
+
+    @property
+    def fee_percent_display(self):
+        """'4%' for current requests, '2%' for legacy ones."""
+        from apps.funding.fees import ADMIN_RATE
+        rate = ADMIN_RATE if self.fee_rate is None else self.fee_rate
+        return f"{(rate * 100).normalize():f}%"
+
+    @property
+    def net_amount_usd(self):
+        return self.amount_usd - self.fee_usd
+
+    @property
+    def gross_debit_usd(self):
+        """
+        How much of the project's gross raised funds this request consumes.
+        Current requests take the fee out of the requested amount, so that is
+        amount_usd. Legacy requests drew from a pool already reduced by the 2%
+        admin fee, so they consumed amount_usd / 0.98 of the gross.
+        """
+        if self.fee_rate is None:
+            from apps.funding.fees import ADMIN_RATE
+            return (self.amount_usd / (1 - ADMIN_RATE)).quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)
+        return self.amount_usd
+
+    # Requests that hold (or have spent) part of the project's balance
+    BALANCE_STATUSES = ('pending', 'approved', 'processing', 'completed')
 
     @classmethod
     def get_available_amount(cls, project):
         """
-        USD available for withdrawal after Paystack + admin fees across all transactions.
-        = net_total_usd (from fees.summarise_project_fees) minus already-locked requests.
+        USD the founder can still request: gross raised (direct + SRT) minus what
+        earlier requests have consumed. The 4% fee is taken out of each new
+        request at payout time, not out of this balance.
         """
         from apps.funding.fees import summarise_project_fees
-        summary = summarise_project_fees(project)
-        net_usd = summary['net_total_usd']
-        locked = cls.objects.filter(
-            project=project,
-            status__in=['pending', 'approved', 'processing']
-        ).aggregate(total=Sum('amount_usd'))['total'] or Decimal('0')
-        return max(Decimal('0'), net_usd - locked)
+        gross_usd = summarise_project_fees(project)['gross_total_usd']
+        used = sum(
+            (w.gross_debit_usd for w in cls.objects.filter(project=project, status__in=cls.BALANCE_STATUSES)),
+            Decimal('0'),
+        )
+        return max(Decimal('0'), gross_usd - used)
 
     def approve(self, admin_user):
         if self.status != 'pending':
@@ -250,7 +305,8 @@ class FounderWithdrawalRequest(models.Model):
         if self.status not in ('approved', 'processing'):
             return False
         self.status = 'completed'
-        self.processed_by = admin_user
+        if admin_user:
+            self.processed_by = admin_user
         self.completed_at = timezone.now()
         if payment_ref:
             self.payment_reference = payment_ref

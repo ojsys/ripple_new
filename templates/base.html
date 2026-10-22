@@ -4,6 +4,11 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{% block title %}StartUpRipple{% endblock %}</title>
+    {% if site_settings.favicon %}
+    <link rel="icon" href="{{ site_settings.favicon.url }}">
+    {% elif site_settings.logo %}
+    <link rel="icon" href="{{ site_settings.logo.url }}">
+    {% endif %}
 
     <!-- Bootstrap 5 CSS -->
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
@@ -85,6 +90,14 @@
             align-items: center;
             justify-content: center;
             color: #fff;
+        }
+
+        /* Logo uploaded in CMS → Site Settings */
+        .brand-logo {
+            height: 40px;
+            width: auto;
+            max-width: 180px;
+            object-fit: contain;
         }
 
         .navbar-md .nav-link {
@@ -523,7 +536,11 @@
     <nav class="navbar navbar-expand-lg navbar-md fixed-top">
         <div class="container navbar-inner">
             <a class="navbar-brand" href="{% url 'projects:home' %}">
+                {% if site_settings.logo %}
+                <img src="{{ site_settings.logo.url }}" alt="StartUpRipple" class="brand-logo">
+                {% else %}
                 <span class="brand-icon"><i class="fas fa-rocket"></i></span>
+                {% endif %}
                 StartUpRipple
             </a>
             <button class="navbar-toggler border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
@@ -572,6 +589,7 @@
                             <li><a class="dropdown-item" href="{% url 'core:analytics_dashboard' %}"><i class="fas fa-chart-line text-primary"></i>Analytics Dashboard</a></li>
                             <li><a class="dropdown-item" href="{% url 'core:srt_analytics' %}"><i class="fas fa-coins text-warning"></i>SRT Analytics</a></li>
                             <li><a class="dropdown-item" href="{% url 'srt:staff_pending_purchases' %}"><i class="fas fa-check-circle text-success"></i>Confirm Token Purchases</a></li>
+                            <li><a class="dropdown-item" href="{% url 'funding:staff_founder_withdrawals' %}"><i class="fas fa-exchange-alt text-primary"></i>Founder Withdrawal Transfers</a></li>
                             {% endif %}
                             {% if user.user_type == 'founder' %}
                             <li><hr class="dropdown-divider"></li>
@@ -648,7 +666,11 @@
             <div class="row g-4">
                 <div class="col-lg-4 col-md-6">
                     <div class="footer-brand">
+                        {% if site_settings.logo %}
+                        <img src="{{ site_settings.logo.url }}" alt="StartUpRipple" class="brand-logo">
+                        {% else %}
                         <span class="brand-icon"><i class="fas fa-rocket"></i></span>
+                        {% endif %}
                         StartUpRipple
                     </div>
                     <p class="mb-4">Empowering African entrepreneurs and connecting them with global investors to build innovative solutions that transform communities.</p>

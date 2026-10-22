@@ -8,6 +8,11 @@ Flow:
   4. initiate_transfer()         – send money to the recipient
   5. verify_transfer()           – check transfer status
   6. process_withdrawal()        – full end-to-end payout for a withdrawal record
+  7. sync_withdrawal_status()    – poll Paystack and complete/flag a processing withdrawal
+
+The agency Paystack account's webhook can't be pointed at this app, so
+processing withdrawals are moved to completed by polling (sync_withdrawal_status),
+driven by the sync_founder_withdrawals command, the staff page, or scripts/check_founder_withdrawals.js.
 """
 import requests
 from decimal import Decimal
@@ -147,6 +152,89 @@ def verify_transfer(transfer_code):
         return None, data.get('message', 'Could not verify transfer')
     except Exception as e:
         return None, str(e)
+
+
+def verify_transfer_by_reference(reference):
+    """
+    Check the status of a Paystack transfer by our own reference.
+    Returns (data_dict, error_message).
+    """
+    try:
+        response = requests.get(
+            f'{PAYSTACK_BASE}/transfer/verify/{reference}',
+            headers=_headers(),
+            timeout=15,
+        )
+        data = response.json()
+        if data.get('status') and data.get('data'):
+            return data['data'], None
+        return None, data.get('message', 'Could not verify transfer')
+    except Exception as e:
+        return None, str(e)
+
+
+# Paystack transfer statuses that mean the money did not go out
+TRANSFER_FAILED_STATUSES = ('failed', 'reversed', 'abandoned', 'blocked', 'rejected')
+
+
+def sync_withdrawal_status(withdrawal):
+    """
+    Ask Paystack what happened to a 'processing' withdrawal's transfer and
+    update the record:
+      success           → completed (completed_at, payment_reference set)
+      failed / reversed → back to approved with a note, so admin can retry
+      otp               → left processing; note that the transfer needs OTP approval
+      anything else     → left processing for the next check
+
+    Returns (outcome, message) where outcome is one of
+    'completed', 'failed', 'pending', 'error', 'skipped'.
+    """
+    if withdrawal.status != 'processing':
+        return 'skipped', f'Status is {withdrawal.status}, not processing.'
+
+    data, err = verify_transfer_by_reference(withdrawal.reference)
+    if err and withdrawal.paystack_transfer_code:
+        # Fall back to the transfer code for transfers Paystack can't find by reference
+        status, err = verify_transfer(withdrawal.paystack_transfer_code)
+        data = {'status': status} if status else None
+    if err:
+        return 'error', f'Could not verify transfer: {err}'
+
+    status = (data.get('status') or 'unknown').lower()
+    transfer_code = data.get('transfer_code') or withdrawal.paystack_transfer_code
+
+    if status == 'success':
+        withdrawal.mark_completed(None, payment_ref=transfer_code or withdrawal.reference)
+        return 'completed', 'Paystack confirmed the transfer — marked completed.'
+
+    if status in TRANSFER_FAILED_STATUSES:
+        reason = data.get('failures') or data.get('reason') or status
+        note = f"[{timezone.now():%Y-%m-%d %H:%M}] Paystack transfer {status}: {reason}. Re-initiate the transfer to retry."
+        withdrawal.status = 'approved'
+        withdrawal.admin_notes = (withdrawal.admin_notes + '\n' + note).strip()
+        withdrawal.save(update_fields=['status', 'admin_notes'])
+        return 'failed', f'Paystack reports the transfer as {status} — moved back to approved.'
+
+    if status == 'otp':
+        return 'pending', 'Transfer is waiting for OTP approval on the Paystack dashboard.'
+
+    return 'pending', f'Paystack status is "{status}" — will check again later.'
+
+
+def sync_processing_withdrawals():
+    """
+    Run sync_withdrawal_status over every processing founder withdrawal.
+    Returns a summary dict with counts and per-withdrawal results.
+    """
+    from apps.funding.models import FounderWithdrawalRequest
+
+    summary = {'checked': 0, 'completed': 0, 'failed': 0, 'pending': 0, 'error': 0, 'results': []}
+    for wr in FounderWithdrawalRequest.objects.filter(status='processing').select_related('project'):
+        outcome, message = sync_withdrawal_status(wr)
+        summary['checked'] += 1
+        summary[outcome] = summary.get(outcome, 0) + 1
+        summary['results'].append({'reference': wr.reference, 'outcome': outcome, 'message': message})
+    return summary
 
 
 def get_bank_code(bank_name):

@@ -52,7 +52,23 @@
             <div class="text-center py-4 mb-4" style="background: var(--teal-50); border-radius: 12px; border: 1px solid var(--teal-100);">
                 <div class="text-muted small mb-1">Requested Amount</div>
                 <div class="amount-big">${{ withdrawal.amount_usd|floatformat:2|intcomma }}</div>
-                <div class="text-muted">≈ ₦{{ withdrawal.amount_ngn|floatformat:2|intcomma }} NGN</div>
+                <div class="text-muted">You receive ₦{{ withdrawal.amount_ngn|floatformat:2|intcomma }} NGN</div>
+            </div>
+
+            <!-- Fee breakdown -->
+            <div class="detail-row">
+                <span class="detail-label">Withdrawal Fee ({{ withdrawal.fee_percent_display }})</span>
+                <span class="detail-value">
+                    {% if withdrawal.is_legacy_fee %}
+                        Deducted from investments before withdrawal
+                    {% else %}
+                        −${{ withdrawal.fee_usd|floatformat:2|intcomma }} <small class="text-muted">(₦{{ withdrawal.fee_ngn|floatformat:2|intcomma }})</small>
+                    {% endif %}
+                </span>
+            </div>
+            <div class="detail-row">
+                <span class="detail-label">Net Payout</span>
+                <span class="detail-value fw-bold">${{ withdrawal.net_amount_usd|floatformat:2|intcomma }} · ₦{{ withdrawal.amount_ngn|floatformat:2|intcomma }}</span>
             </div>
 
             <!-- Details -->
