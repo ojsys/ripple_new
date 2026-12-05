@@ -13,6 +13,10 @@ import {
 } from '@/pages/auth/PasswordReset'
 import RegistrationPayment from '@/pages/auth/RegistrationPayment'
 import CompleteProfile from '@/pages/auth/CompleteProfile'
+import { RequireAuth } from '@/components/RequireAuth'
+import Checkout from '@/pages/backer/Checkout'
+import MyDonations from '@/pages/backer/MyDonations'
+import MyInvestments from '@/pages/backer/MyInvestments'
 
 // Keep in sync with spa_urlpatterns in ripple/urls.py and SPA_PATTERNS in components/ui/SmartLink.tsx.
 const router = createBrowserRouter([
@@ -25,6 +29,15 @@ const router = createBrowserRouter([
       { path: '/projects/:slug', element: <ProjectDetail /> },
       { path: '/about', element: <About /> },
       { path: '/cms/about', element: <About /> },
+      {
+        element: <RequireAuth />,
+        children: [
+          { path: '/projects/:projectId/pledge', element: <Checkout /> },
+          { path: '/projects/:projectId/invest', element: <Checkout /> },
+          { path: '/my-donations', element: <MyDonations /> },
+          { path: '/my-investments', element: <MyInvestments /> },
+        ],
+      },
       { path: '*', element: <NotFound /> },
     ],
   },

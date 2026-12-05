@@ -5,11 +5,10 @@ import logging
 import uuid
 from datetime import timedelta
 
-import requests
-from django.conf import settings
 from django.contrib.auth.hashers import make_password
 from django.utils import timezone
 
+from apps.payments.paystack import PaystackError, initialize_transaction  # noqa: F401 (re-exported)
 from apps.srt.models import PartnerCapitalAccount
 
 from .models import CustomUser, DonorProfile, PartnerProfile, PendingRegistration
@@ -88,10 +87,6 @@ def start_pending_registration(cleaned_data):
     return pending
 
 
-class PaystackError(Exception):
-    pass
-
-
 def initialize_registration_payment(pending, callback_url):
     """
     Start a Paystack transaction for a pending registration with a fresh reference.
@@ -99,32 +94,14 @@ def initialize_registration_payment(pending, callback_url):
     """
     pending.paystack_reference = f"reg_{uuid.uuid4().hex[:12]}"
     pending.save(update_fields=['paystack_reference'])
-
-    response = requests.post(
-        'https://api.paystack.co/transaction/initialize',
-        headers={
-            'Authorization': f'Bearer {settings.PAYSTACK_SECRET_KEY}',
-            'Content-Type': 'application/json',
+    return initialize_transaction(
+        email=pending.email,
+        amount_kobo=int(pending.amount_ngn * 100),
+        reference=pending.paystack_reference,
+        callback_url=callback_url,
+        metadata={
+            'pending_registration_id': pending.id,
+            'payment_type': 'registration_fee',
+            'user_type': pending.user_type,
         },
-        json={
-            'email': pending.email,
-            'amount': int(pending.amount_ngn * 100),
-            'reference': pending.paystack_reference,
-            'callback_url': callback_url,
-            'metadata': {
-                'pending_registration_id': pending.id,
-                'payment_type': 'registration_fee',
-                'user_type': pending.user_type,
-            },
-        },
-        timeout=30,
     )
-    if response.status_code != 200:
-        logger.error(f"Paystack HTTP error {response.status_code}: {response.text}")
-        raise PaystackError(f"Payment service error. Status: {response.status_code}")
-    payload = response.json()
-    if not payload.get('status'):
-        err = payload.get('message', 'Unknown error')
-        logger.error(f"Paystack error: {err}")
-        raise PaystackError(f"Payment failed: {err}")
-    return payload['data']

@@ -11,6 +11,7 @@ import requests
 import uuid
 
 from .models import Project, Category, FundingType, Reward, Update, Donation, PaymentAttempt
+from . import services as payment_services
 from .forms import ProjectForm, RewardForm, RewardFormSet, UpdateForm, DonationForm, InvestmentForm
 from apps.funding.models import Investment, InvestmentTerm, InvestorEscrowBalance
 from apps.cms.models import (
@@ -415,109 +416,24 @@ def make_pledge(request, project_id):
     if request.method == 'POST':
         form = DonationForm(request.POST, project=project)
         if form.is_valid():
-            from apps.funding.fees import gross_up_ngn
-            from decimal import Decimal as _D
-            amount = form.cleaned_data['amount']
-            amount_ngn = int(float(amount) * 1600)  # Convert to NGN
-            # Gross up so payer covers the processing fee
-            charged_ngn = int(gross_up_ngn(_D(amount_ngn)))
-            reference = f"DON-{uuid.uuid4().hex[:16].upper()}"
-
-            # Create a payment attempt (NOT a donation yet)
-            payment_attempt = PaymentAttempt.objects.create(
-                project=project,
-                user=request.user,
-                amount=amount,
-                amount_ngn=amount_ngn,  # net donation amount
-                reward=form.cleaned_data.get('reward'),
-                message=form.cleaned_data.get('message'),
-                is_anonymous=form.cleaned_data.get('is_anonymous', False),
-                paystack_reference=reference,
-                status='pending'
-            )
-
-            # Initialize Paystack payment
-            paystack_secret = getattr(settings, 'PAYSTACK_SECRET_KEY', '')
-
-            # Check if Paystack key is configured
-            if not paystack_secret:
-                messages.error(request, 'Payment system is not configured. Please contact support.')
-                payment_attempt.status = 'failed'
-                payment_attempt.error_message = 'Paystack secret key not configured'
-                payment_attempt.save()
-                return redirect('projects:make_pledge', project_id=project.id)
-
-            headers = {
-                'Authorization': f'Bearer {paystack_secret}',
-                'Content-Type': 'application/json'
-            }
-            data = {
-                'email': request.user.email,
-                'amount': charged_ngn * 100,  # grossed-up amount in kobo
-                'reference': reference,
-                'callback_url': request.build_absolute_uri(reverse('projects:donation_callback')),
-                'metadata': {
-                    'payment_attempt_id': payment_attempt.id,
-                    'project_id': project.id,
-                }
-            }
-
             try:
-                response = requests.post(
-                    'https://api.paystack.co/transaction/initialize',
-                    json=data,
-                    headers=headers,
-                    timeout=30
+                _, authorization_url = payment_services.start_donation(
+                    project=project,
+                    user=request.user,
+                    amount=form.cleaned_data['amount'],
+                    reward=form.cleaned_data.get('reward'),
+                    message=form.cleaned_data.get('message'),
+                    is_anonymous=form.cleaned_data.get('is_anonymous', False),
+                    callback_url=request.build_absolute_uri(reverse('projects:donation_callback')),
                 )
-
-                is_ajax = request.headers.get('X-Requested-With') == 'XMLHttpRequest'
-                if response.status_code == 200:
-                    result = response.json()
-                    if result.get('status'):
-                        if is_ajax:
-                            from django.http import JsonResponse as _JR
-                            return _JR({
-                                'authorization_url': result['data']['authorization_url'],
-                                'access_code': result['data']['access_code'],
-                                'reference': reference,
-                            })
-                        return redirect(result['data']['authorization_url'])
-                    else:
-                        payment_attempt.status = 'failed'
-                        payment_attempt.error_message = result.get('message', 'Unknown error')
-                        payment_attempt.save()
-                        err = result.get('message', 'Unknown error')
-                        if is_ajax:
-                            from django.http import JsonResponse as _JR
-                            return _JR({'error': err}, status=400)
-                        messages.error(request, f'Payment error: {err}')
-                else:
-                    result = response.json() if response.text else {}
-                    error_msg = result.get('message', f'Status {response.status_code}')
-                    payment_attempt.status = 'failed'
-                    payment_attempt.error_message = error_msg
-                    payment_attempt.save()
-                    if is_ajax:
-                        from django.http import JsonResponse as _JR
-                        return _JR({'error': error_msg}, status=400)
-                    messages.error(request, f'Payment service error: {error_msg}')
-
-            except requests.exceptions.Timeout:
-                payment_attempt.status = 'failed'
-                payment_attempt.error_message = 'Payment service timed out'
-                payment_attempt.save()
+            except payment_services.PaystackError as e:
                 if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
-                    from django.http import JsonResponse as _JR
-                    return _JR({'error': 'Payment service timed out. Please try again.'}, status=500)
-                messages.error(request, 'Payment service timed out. Please try again.')
-            except requests.exceptions.RequestException as e:
-                payment_attempt.status = 'failed'
-                payment_attempt.error_message = str(e)
-                payment_attempt.save()
+                    return JsonResponse({'error': str(e)}, status=400)
+                messages.error(request, str(e))
+            else:
                 if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
-                    from django.http import JsonResponse as _JR
-                    return _JR({'error': 'Connection error. Please try again.'}, status=500)
-                messages.error(request, 'Connection error. Please try again.')
+                    return JsonResponse({'authorization_url': authorization_url})
+                return redirect(authorization_url)
     else:
         form = DonationForm(project=project, initial=initial_data)
 
@@ -627,95 +543,21 @@ def investment_proposal(request, project_id):
     if request.method == 'POST':
         form = InvestmentForm(request.POST, project=project)
         if form.is_valid():
-            from apps.funding.fees import gross_up_ngn
-            from decimal import Decimal as _D
-            amount = form.cleaned_data['amount']
-            amount_ngn = int(float(amount) * 1600)
-            # Gross up so payer covers the processing fee
-            charged_ngn = int(gross_up_ngn(_D(amount_ngn)))
-            reference = f"INVEST-{uuid.uuid4().hex[:14].upper()}"
-
-            investment = form.save(commit=False)
-            investment.project = project
-            investment.investor = request.user
-            investment.status = 'pending_payment'
-            investment.payment_status = 'unpaid'
-            investment.amount_ngn = amount_ngn  # net investment amount
-            investment.paystack_reference = reference
-            investment.save()
-
-            paystack_secret = getattr(settings, 'PAYSTACK_SECRET_KEY', '')
-            if not paystack_secret:
-                messages.error(request, 'Payment system is not configured. Please contact support.')
-                investment.delete()
-                return redirect('projects:investment_proposal', project_id=project.id)
-
-            headers = {
-                'Authorization': f'Bearer {paystack_secret}',
-                'Content-Type': 'application/json',
-            }
-            data = {
-                'email': request.user.email,
-                'amount': charged_ngn * 100,  # grossed-up amount in kobo
-                'reference': reference,
-                'callback_url': request.build_absolute_uri(reverse('projects:investment_payment_callback')),
-                'metadata': {
-                    'investment_id': investment.id,
-                    'project_id': project.id,
-                    'payment_type': 'investment',
-                },
-            }
-
             try:
-                response = requests.post(
-                    'https://api.paystack.co/transaction/initialize',
-                    json=data,
-                    headers=headers,
-                    timeout=30,
+                _, authorization_url = payment_services.start_investment(
+                    investment=form.save(commit=False),
+                    project=project,
+                    user=request.user,
+                    callback_url=request.build_absolute_uri(reverse('projects:investment_payment_callback')),
                 )
-                is_ajax = request.headers.get('X-Requested-With') == 'XMLHttpRequest'
-                if response.status_code == 200:
-                    result = response.json()
-                    if result.get('status'):
-                        if is_ajax:
-                            from django.http import JsonResponse as _JR
-                            return _JR({
-                                'authorization_url': result['data']['authorization_url'],
-                                'access_code': result['data']['access_code'],
-                                'reference': reference,
-                            })
-                        return redirect(result['data']['authorization_url'])
-                    else:
-                        investment.status = 'failed'
-                        investment.save()
-                        err = result.get('message', 'Unknown error')
-                        if is_ajax:
-                            from django.http import JsonResponse as _JR
-                            return _JR({'error': err}, status=400)
-                        messages.error(request, f'Payment error: {err}')
-                else:
-                    investment.status = 'failed'
-                    investment.save()
-                    result = response.json() if response.text else {}
-                    err = result.get('message', f'Status {response.status_code}')
-                    if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
-                        from django.http import JsonResponse as _JR
-                        return _JR({'error': err}, status=400)
-                    messages.error(request, f'Payment service error: {err}')
-            except requests.exceptions.Timeout:
-                investment.status = 'failed'
-                investment.save()
+            except payment_services.PaystackError as e:
                 if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
-                    from django.http import JsonResponse as _JR
-                    return _JR({'error': 'Payment service timed out. Please try again.'}, status=500)
-                messages.error(request, 'Payment service timed out. Please try again.')
-            except requests.exceptions.RequestException:
-                investment.status = 'failed'
-                investment.save()
+                    return JsonResponse({'error': str(e)}, status=400)
+                messages.error(request, str(e))
+            else:
                 if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
-                    from django.http import JsonResponse as _JR
-                    return _JR({'error': 'Connection error. Please try again.'}, status=500)
-                messages.error(request, 'Connection error. Please try again.')
+                    return JsonResponse({'authorization_url': authorization_url})
+                return redirect(authorization_url)
     else:
         form = InvestmentForm(project=project)
 
@@ -860,46 +702,12 @@ def request_investment_refund(request, investment_id):
         return redirect('projects:my_investments')
 
     if request.method == 'POST':
-        paystack_secret = getattr(settings, 'PAYSTACK_SECRET_KEY', '')
-        headers = {
-            'Authorization': f'Bearer {paystack_secret}',
-            'Content-Type': 'application/json',
-        }
-        data = {
-            'transaction': investment.paystack_reference,
-            'amount': investment.amount_ngn * 100,  # kobo
-        }
-
         try:
-            response = requests.post(
-                'https://api.paystack.co/refund',
-                json=data,
-                headers=headers,
-                timeout=30,
-            )
-            if response.status_code in (200, 201):
-                result = response.json()
-                if result.get('status'):
-                    investment.status = 'refund_requested'
-                    investment.payment_status = 'refund_requested'
-                    investment.save()
-
-                    try:
-                        escrow = InvestorEscrowBalance.objects.get(investor=request.user)
-                        escrow.debit(investment.amount)
-                    except (InvestorEscrowBalance.DoesNotExist, ValueError):
-                        pass
-
-                    messages.success(
-                        request,
-                        'Refund initiated. You should receive your funds within 5–10 business days.'
-                    )
-                else:
-                    messages.error(request, f'Refund error: {result.get("message", "Unknown error")}')
-            else:
-                messages.error(request, 'Could not initiate refund. Please contact support.')
-        except requests.exceptions.RequestException:
-            messages.error(request, 'Connection error. Please contact support to process your refund.')
+            payment_services.request_refund(investment)
+        except payment_services.PaystackError as e:
+            messages.error(request, f'{e}. Please contact support if this continues.')
+        else:
+            messages.success(request, 'Refund initiated. You should receive your funds within 5–10 business days.')
 
     return redirect('projects:my_investments')
 

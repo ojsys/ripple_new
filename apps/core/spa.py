@@ -1,4 +1,5 @@
 """Serve the React single-page app shell for routes migrated to the new frontend."""
+from django.contrib.auth.decorators import login_required
 from django.shortcuts import render
 from django.utils.html import strip_tags
 from django.utils.text import Truncator
@@ -22,6 +23,8 @@ SIMPLE_TITLES = {
     'password_reset_complete': 'Password updated',
     'complete_profile': 'Complete your profile',
     'registration_payment': 'Registration fee',
+    'my_donations': 'My donations',
+    'my_investments': 'My investments',
 }
 
 
@@ -36,6 +39,12 @@ def _meta_for(request, url_name, kwargs):
             meta['description'] = Truncator(strip_tags(p.short_description or p.description or '')).chars(160)
             if p.image:
                 meta['image'] = request.build_absolute_uri(p.image.url)
+    elif url_name in ('make_pledge', 'investment_proposal'):
+        from apps.projects.models import Project
+        p = Project.objects.filter(pk=kwargs.get('project_id')).only('title').first()
+        if p:
+            verb = 'Back' if url_name == 'make_pledge' else 'Invest in'
+            meta['title'] = f'{verb} {p.title} · StartUpRipple'
     elif url_name == 'project_list':
         meta['title'] = 'Discover projects · StartUpRipple'
     elif url_name == 'venture_list':
@@ -52,3 +61,7 @@ def spa_view(request, **kwargs):
         'meta': _meta_for(request, url_name, kwargs),
     }
     return render(request, 'spa.html', context)
+
+
+# Same behaviour as the legacy @login_required views: anonymous visitors go to log in first.
+spa_login_required = login_required(spa_view)

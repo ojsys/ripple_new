@@ -87,4 +87,8 @@ Always open the site through Django (`localhost:8000`), never through `:5173`, s
   - Anonymous write endpoints enforce CSRF (`apps/api/utils.enforce_csrf`)
   - Fixed: welcome-email verification links were always rejected (token generator mismatch)
   - Fixed: a failed registration payment no longer blocks retrying until the registration expires
-- [ ] Phase 3: Backer flows
+- [x] Phase 3: Backer flows
+  - Donate/invest checkout (`/projects/<id>/pledge/`, `/projects/<id>/invest/`), My donations, My investments with in-page refund request. All login-required server-side, plus a client `RequireAuth` guard.
+  - Paystack calls live in `apps/payments/paystack.py`; donation/investment/refund logic lives in `apps/projects/services.py`, shared by the legacy views and the API.
+  - Paystack callbacks and the legacy refund POST stay as Django views; their flash messages show as toasts in the SPA.
+  - New validation: minimum $1, reward minimum, investment term min/max (enforced server-side), and the checkout blocks founders from investing in their own venture upfront.

@@ -11,6 +11,7 @@ import { session } from '@/lib/session'
 import { cn, formatDate, formatUSD, richText, titleCase } from '@/lib/format'
 import { fallbackFor } from '@/lib/stock'
 import { ButtonLink } from '@/components/ui/Button'
+import { SmartLink } from '@/components/ui/SmartLink'
 import { Avatar, Badge, EmptyState, Progress, Skeleton } from '@/components/ui/misc'
 import { ProjectCard } from '@/components/ProjectCard'
 import NotFound from './NotFound'
@@ -241,7 +242,7 @@ function Tabs({ p }: { p: Detail }) {
         {tab === 'rewards' && (
           <div className="grid gap-4 sm:grid-cols-2">
             {p.rewards.map((r) => (
-              <a key={r.id} href={`${p.actions.pledge}?reward=${r.id}`} className="group rounded-2xl p-6 ring-1 ring-ink-200 transition hover:ring-brand-400 hover:shadow-card">
+              <SmartLink key={r.id} href={`${p.actions.pledge}?reward=${r.id}`} className="group rounded-2xl p-6 ring-1 ring-ink-200 transition hover:ring-brand-400 hover:shadow-card">
                 <div className="flex items-center justify-between">
                   <span className="flex size-10 items-center justify-center rounded-xl bg-brand-50 text-brand-700"><Gift className="size-5" /></span>
                   <span className="font-display text-xl font-bold text-ink-950">{formatUSD(r.amount)}+</span>
@@ -249,7 +250,7 @@ function Tabs({ p }: { p: Detail }) {
                 <h3 className="mt-4 font-bold text-ink-950">{r.title}</h3>
                 <p className="mt-1.5 text-sm leading-relaxed text-ink-600">{r.description}</p>
                 <span className="mt-4 inline-block text-sm font-semibold text-brand-700 group-hover:underline">Select this reward</span>
-              </a>
+              </SmartLink>
             ))}
           </div>
         )}

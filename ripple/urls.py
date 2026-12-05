@@ -2,7 +2,7 @@
 from django.contrib import admin
 from django.urls import path, re_path, include
 
-from apps.core.spa import spa_view
+from apps.core.spa import spa_login_required, spa_view
 from django.contrib.auth import views as auth_views
 from django.conf import settings
 from django.conf.urls.static import static
@@ -26,6 +26,11 @@ spa_urlpatterns = [
     path('accounts/reset/done/', spa_view, name='password_reset_complete'),
     path('accounts/complete-profile/', spa_view, name='complete_profile'),
     path('accounts/registration-payment/', spa_view, name='registration_payment'),
+    # Backer flows (Paystack callbacks stay on the legacy views)
+    path('projects/<int:project_id>/pledge/', spa_login_required, name='make_pledge'),
+    path('projects/<int:project_id>/invest/', spa_login_required, name='investment_proposal'),
+    path('my-donations/', spa_login_required, name='my_donations'),
+    path('my-investments/', spa_login_required, name='my_investments'),
 ]
 
 urlpatterns = [

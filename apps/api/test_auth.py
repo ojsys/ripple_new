@@ -3,7 +3,7 @@ from unittest import mock
 from django.contrib.auth import get_user_model
 from django.contrib.auth.tokens import default_token_generator
 from django.core import mail
-from django.test import Client, TestCase
+from django.test import Client, TestCase, override_settings
 from django.utils.encoding import force_bytes
 from django.utils.http import urlsafe_base64_encode
 
@@ -105,6 +105,7 @@ class SignupTests(TestCase):
         self.assertIn('user_type', self.post(user_type='admin').json()['errors'])
 
 
+@override_settings(PAYSTACK_SECRET_KEY='sk_test_dummy')
 class RegistrationPaymentTests(TestCase):
     def setUp(self):
         self.client.post('/api/v1/auth/signup/', {**SIGNUP, 'user_type': 'investor'}, content_type='application/json')
@@ -119,7 +120,7 @@ class RegistrationPaymentTests(TestCase):
         self.assertEqual(r.status_code, 404)
         self.assertEqual(r.json()['code'], 'missing')
 
-    @mock.patch('apps.accounts.services.requests.post')
+    @mock.patch('apps.payments.paystack.requests.post')
     def test_initialize_returns_paystack_url_and_allows_retry_after_failure(self, post):
         post.return_value.status_code = 200
         post.return_value.json.return_value = {
@@ -138,7 +139,7 @@ class RegistrationPaymentTests(TestCase):
         self.assertEqual(pending.payment_status, 'pending')
         self.assertEqual(sent['reference'], pending.paystack_reference)
 
-    @mock.patch('apps.accounts.services.requests.post')
+    @mock.patch('apps.payments.paystack.requests.post')
     def test_initialize_paystack_error(self, post):
         post.return_value.status_code = 200
         post.return_value.json.return_value = {'status': False, 'message': 'Invalid key'}
