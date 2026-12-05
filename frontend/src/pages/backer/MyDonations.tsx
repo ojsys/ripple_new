@@ -6,7 +6,7 @@ import { formatDate, formatUSD } from '@/lib/format'
 import { fallbackFor } from '@/lib/stock'
 import { ButtonLink } from '@/components/ui/Button'
 import { Badge, EmptyState, Progress, Skeleton } from '@/components/ui/misc'
-import { PageHeader, StatCard } from './shared'
+import { PageHeader, StatCard } from '@/components/PageParts'
 
 type Donation = {
   id: number; amount: number; created_at: string; is_anonymous: boolean; message: string | null; reward: string | null

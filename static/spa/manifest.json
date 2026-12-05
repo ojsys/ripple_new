@@ -1,4 +1,33 @@
 {
+  "_ListingRow-PEZ285iv.js": {
+    "file": "assets/ListingRow-PEZ285iv.js",
+    "name": "ListingRow",
+    "imports": [
+      "src/main.tsx",
+      "_inbox-D-A49d_j.js"
+    ]
+  },
+  "_RichTextEditor-CnA7pqaj.js": {
+    "file": "assets/RichTextEditor-CnA7pqaj.js",
+    "name": "RichTextEditor",
+    "imports": [
+      "src/main.tsx"
+    ]
+  },
+  "_inbox-D-A49d_j.js": {
+    "file": "assets/inbox-D-A49d_j.js",
+    "name": "inbox",
+    "imports": [
+      "src/main.tsx"
+    ]
+  },
+  "_withdrawalParts-Chcoi7Re.js": {
+    "file": "assets/withdrawalParts-Chcoi7Re.js",
+    "name": "withdrawalParts",
+    "imports": [
+      "src/main.tsx"
+    ]
+  },
   "src/assets/stock/accelerator-cohort.jpg": {
     "file": "assets/accelerator-cohort-Cag0Be7v.jpg",
     "src": "src/assets/stock/accelerator-cohort.jpg"
@@ -40,12 +69,22 @@
     "src": "src/assets/stock/team.jpg"
   },
   "src/main.tsx": {
-    "file": "assets/main-BiOF-zFV.js",
+    "file": "assets/main-qhowbaJV.js",
     "name": "main",
     "src": "src/main.tsx",
     "isEntry": true,
+    "dynamicImports": [
+      "src/pages/Dashboard.tsx",
+      "src/pages/founder/MyListings.tsx",
+      "src/pages/founder/ListingForm.tsx",
+      "src/pages/founder/PostUpdate.tsx",
+      "src/pages/founder/PendingInvestments.tsx",
+      "src/pages/founder/Withdrawals.tsx",
+      "src/pages/founder/WithdrawalRequest.tsx",
+      "src/pages/founder/WithdrawalDetail.tsx"
+    ],
     "css": [
-      "assets/main-Bglbypsk.css"
+      "assets/main-B49h6ny5.css"
     ],
     "assets": [
       "assets/hero-founders-Cu90hQ5j.jpg",
@@ -58,6 +97,87 @@
       "assets/night-bridge-Ce0aNDg0.jpg",
       "assets/portrait-1-AQZumHFW.jpg",
       "assets/portrait-2-B9nJMwyW.jpg"
+    ]
+  },
+  "src/pages/Dashboard.tsx": {
+    "file": "assets/Dashboard-CPrUU13z.js",
+    "name": "Dashboard",
+    "src": "src/pages/Dashboard.tsx",
+    "isDynamicEntry": true,
+    "imports": [
+      "src/main.tsx",
+      "_inbox-D-A49d_j.js",
+      "_ListingRow-PEZ285iv.js"
+    ]
+  },
+  "src/pages/founder/ListingForm.tsx": {
+    "file": "assets/ListingForm-DjCu6rw-.js",
+    "name": "ListingForm",
+    "src": "src/pages/founder/ListingForm.tsx",
+    "isDynamicEntry": true,
+    "imports": [
+      "src/main.tsx",
+      "_RichTextEditor-CnA7pqaj.js"
+    ]
+  },
+  "src/pages/founder/MyListings.tsx": {
+    "file": "assets/MyListings-CprEfhHq.js",
+    "name": "MyListings",
+    "src": "src/pages/founder/MyListings.tsx",
+    "isDynamicEntry": true,
+    "imports": [
+      "src/main.tsx",
+      "_ListingRow-PEZ285iv.js"
+    ]
+  },
+  "src/pages/founder/PendingInvestments.tsx": {
+    "file": "assets/PendingInvestments-DqUH3tba.js",
+    "name": "PendingInvestments",
+    "src": "src/pages/founder/PendingInvestments.tsx",
+    "isDynamicEntry": true,
+    "imports": [
+      "src/main.tsx",
+      "_inbox-D-A49d_j.js"
+    ]
+  },
+  "src/pages/founder/PostUpdate.tsx": {
+    "file": "assets/PostUpdate-Cmp4wbZz.js",
+    "name": "PostUpdate",
+    "src": "src/pages/founder/PostUpdate.tsx",
+    "isDynamicEntry": true,
+    "imports": [
+      "src/main.tsx",
+      "_RichTextEditor-CnA7pqaj.js"
+    ]
+  },
+  "src/pages/founder/WithdrawalDetail.tsx": {
+    "file": "assets/WithdrawalDetail-CyUbb2rE.js",
+    "name": "WithdrawalDetail",
+    "src": "src/pages/founder/WithdrawalDetail.tsx",
+    "isDynamicEntry": true,
+    "imports": [
+      "src/main.tsx",
+      "_withdrawalParts-Chcoi7Re.js"
+    ]
+  },
+  "src/pages/founder/WithdrawalRequest.tsx": {
+    "file": "assets/WithdrawalRequest-X4Nyox--.js",
+    "name": "WithdrawalRequest",
+    "src": "src/pages/founder/WithdrawalRequest.tsx",
+    "isDynamicEntry": true,
+    "imports": [
+      "src/main.tsx",
+      "_withdrawalParts-Chcoi7Re.js"
+    ]
+  },
+  "src/pages/founder/Withdrawals.tsx": {
+    "file": "assets/Withdrawals-BBzVZpvy.js",
+    "name": "Withdrawals",
+    "src": "src/pages/founder/Withdrawals.tsx",
+    "isDynamicEntry": true,
+    "imports": [
+      "src/main.tsx",
+      "_withdrawalParts-Chcoi7Re.js"
     ]
   }
 }

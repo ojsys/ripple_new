@@ -2,7 +2,9 @@
 from django.contrib import admin
 from django.urls import path, re_path, include
 
-from apps.core.spa import spa_login_required, spa_view
+from django.views.generic import RedirectView
+
+from apps.core.spa import spa_dashboard, spa_founder_only, spa_login_required, spa_view
 from django.contrib.auth import views as auth_views
 from django.conf import settings
 from django.conf.urls.static import static
@@ -31,6 +33,19 @@ spa_urlpatterns = [
     path('projects/<int:project_id>/invest/', spa_login_required, name='investment_proposal'),
     path('my-donations/', spa_login_required, name='my_donations'),
     path('my-investments/', spa_login_required, name='my_investments'),
+    # Founder
+    path('accounts/dashboard/', spa_dashboard, name='dashboard'),
+    path('my-projects/', spa_founder_only, name='my_projects'),
+    path('projects/create/', spa_founder_only, name='create_project'),
+    path('projects/<int:project_id>/edit/', spa_founder_only, name='edit_project'),
+    path('projects/<int:project_id>/add-update/', spa_founder_only, name='add_update'),
+    path('projects/<int:project_id>/add-reward/',
+         RedirectView.as_view(url='/projects/%(project_id)s/edit/?step=rewards'), name='add_reward'),
+    path('my-ventures/pending-investments/', spa_founder_only, name='pending_investments'),
+    path('funding/withdrawals/', spa_founder_only, name='founder_withdrawals'),
+    path('funding/withdraw/<int:project_id>/', spa_founder_only, name='founder_withdrawal_request'),
+    # Leave withdrawals/staff/ (staff pages) to the legacy views.
+    re_path(r'^funding/withdrawals/(?P<reference>(?!staff/)[^/]+)/$', spa_founder_only, name='founder_withdrawal_detail'),
 ]
 
 urlpatterns = [

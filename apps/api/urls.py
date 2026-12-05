@@ -1,6 +1,6 @@
 from django.urls import path
 
-from . import auth_views, backer_views, views
+from . import auth_views, backer_views, founder_views, views
 
 app_name = 'api'
 
@@ -13,6 +13,21 @@ urlpatterns = [
     path('projects/<int:project_id>/invest/', backer_views.invest, name='invest'),
     path('projects/<slug:slug>/', views.project_detail, name='project_detail'),
     path('payments/quote/', backer_views.quote, name='quote'),
+    path('dashboard/', founder_views.dashboard, name='dashboard'),
+    path('founder/listings/', founder_views.listings, name='founder_listings'),
+    path('founder/listings/new/', founder_views.create_listing, name='founder_create_listing'),
+    path('founder/listings/options/', founder_views.listing_options, name='founder_listing_options'),
+    path('founder/listings/<int:project_id>/', founder_views.listing, name='founder_listing'),
+    path('founder/listings/<int:project_id>/updates/', founder_views.add_update, name='founder_add_update'),
+    path('founder/listings/<int:project_id>/updates/context/', founder_views.update_context, name='founder_update_context'),
+    path('founder/categories/', founder_views.create_category, name='founder_create_category'),
+    path('founder/investments/pending/', founder_views.pending_investments, name='founder_pending_investments'),
+    path('founder/investments/<int:investment_id>/review/', founder_views.review_investment, name='founder_review_investment'),
+    path('founder/withdrawals/', founder_views.withdrawals, name='founder_withdrawals'),
+    path('founder/withdrawals/resolve-account/', founder_views.resolve_bank_account, name='founder_resolve_account'),
+    path('founder/withdrawals/new/<int:project_id>/', founder_views.new_withdrawal, name='founder_new_withdrawal'),
+    path('founder/withdrawals/<str:reference>/', founder_views.withdrawal_detail, name='founder_withdrawal_detail'),
+    path('founder/withdrawals/<str:reference>/cancel/', founder_views.cancel_withdrawal, name='founder_cancel_withdrawal'),
     path('me/donations/', backer_views.my_donations, name='my_donations'),
     path('me/investments/', backer_views.my_investments, name='my_investments'),
     path('me/investments/<int:investment_id>/refund/', backer_views.refund_investment, name='refund_investment'),

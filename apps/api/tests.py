@@ -109,10 +109,11 @@ class SpaRoutingTests(ApiTestBase):
         for path in ['/', '/projects/', '/ventures/', '/projects/farm-link/', '/about/', '/cms/about/']:
             self.assertEqual(resolve(path).func.__name__, 'spa_view', path)
 
-    def test_legacy_paths_untouched(self):
-        self.assertEqual(resolve('/projects/create/').func.__name__, 'create_project')
+    def test_project_paths_do_not_collide_with_slugs(self):
+        # create/ and numeric ids must never be read as a project slug.
+        self.assertEqual(resolve('/projects/create/').url_name, 'create_project')
         self.assertEqual(resolve('/projects/12/').func.__name__, 'project_detail_by_id')
-        self.assertEqual(resolve('/projects/12/edit/').func.__name__, 'edit_project')
+        self.assertEqual(resolve('/projects/12/edit/').url_name, 'edit_project')
 
     def test_project_page_has_server_rendered_meta(self):
         with self.settings(VITE_DEV_SERVER='http://localhost:5173'):

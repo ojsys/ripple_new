@@ -2,7 +2,7 @@ import type { ButtonHTMLAttributes, ReactNode } from 'react'
 import { cn } from '@/lib/format'
 import { SmartLink } from './SmartLink'
 
-type Variant = 'primary' | 'secondary' | 'ghost' | 'white' | 'outline-white' | 'venture'
+type Variant = 'primary' | 'secondary' | 'ghost' | 'white' | 'outline-white' | 'venture' | 'danger'
 type Size = 'sm' | 'md' | 'lg'
 
 const variants: Record<Variant, string> = {
@@ -12,6 +12,7 @@ const variants: Record<Variant, string> = {
   white: 'bg-white text-ink-950 hover:bg-brand-50',
   'outline-white': 'text-white ring-1 ring-inset ring-white/40 hover:bg-white/10 hover:ring-white/70',
   venture: 'bg-indigo-600 text-white hover:bg-indigo-700 shadow-sm shadow-indigo-900/10',
+  danger: 'bg-red-600 text-white hover:bg-red-700 shadow-sm shadow-red-900/10',
 }
 const sizes: Record<Size, string> = {
   sm: 'h-9 px-3.5 text-sm gap-1.5',

@@ -12,10 +12,10 @@ import hmac
 
 from apps.projects.models import Project
 from .models import FounderWithdrawalRequest
+from . import services as withdrawal_services
 from .forms import FounderWithdrawalForm
 from .fees import summarise_project_fees, WITHDRAWAL_FEE_RATE
 from .paystack_transfer import sync_withdrawal_status, sync_processing_withdrawals
-from .emails import send_withdrawal_request_to_admin, send_withdrawal_request_to_founder
 
 
 @login_required
@@ -54,23 +54,10 @@ def founder_withdrawal_request(request, project_id):
         form = FounderWithdrawalForm(request.POST, project=project, banks=banks)
         if form.is_valid():
             try:
-                withdrawal = form.save(commit=False)
-                withdrawal.project = project
-                withdrawal.founder = request.user
-                # bank_name currently holds the bank code (choice value) — resolve it
-                selected_code = withdrawal.bank_name
-                bank_display = dict(banks).get(selected_code, selected_code)
-                withdrawal.bank_name = bank_display
-                withdrawal.bank_code = selected_code
-                withdrawal.save()
-                send_withdrawal_request_to_admin(withdrawal)
-                send_withdrawal_request_to_founder(withdrawal)
-                messages.success(
-                    request,
-                    f'Withdrawal request for ${withdrawal.amount_usd:,.2f} submitted successfully! '
-                    f'A {withdrawal.fee_percent_display} fee of ${withdrawal.fee_usd:,.2f} applies — '
-                    f'you will receive ₦{withdrawal.amount_ngn:,.2f} once approved and processed.'
+                withdrawal = withdrawal_services.submit_withdrawal(
+                    form, project=project, founder=request.user, banks=banks,
                 )
+                messages.success(request, withdrawal_services.success_message(withdrawal))
                 return redirect('funding:founder_withdrawal_detail', reference=withdrawal.reference)
             except Exception as e:
                 messages.error(request, f'Could not save withdrawal request: {e}')

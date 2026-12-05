@@ -1,0 +1,1 @@
+import{$ as e,h as t}from"./main-qhowbaJV.js";var n=e(),r=new Intl.NumberFormat(`en-NG`,{style:`currency`,currency:`NGN`,maximumFractionDigits:2}),i={pending:`amber`,approved:`venture`,processing:`venture`,completed:`brand`,rejected:`red`,cancelled:`neutral`};function a({status:e,label:r}){return(0,n.jsx)(t,{tone:i[e]??`neutral`,children:r})}export{r as n,a as t};

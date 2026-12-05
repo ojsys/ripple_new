@@ -9,7 +9,7 @@ import { Button, ButtonLink } from '@/components/ui/Button'
 import { Badge, EmptyState, Progress, Skeleton } from '@/components/ui/misc'
 import { readErrors } from '@/components/ui/form'
 import { toast } from '@/components/ui/toast'
-import { PageHeader, StatCard } from './shared'
+import { PageHeader, StatCard } from '@/components/PageParts'
 
 type Investment = {
   id: number; amount: number; equity_percentage: number; created_at: string

@@ -1,6 +1,7 @@
 """Serve the React single-page app shell for routes migrated to the new frontend."""
+from django.contrib import messages
 from django.contrib.auth.decorators import login_required
-from django.shortcuts import render
+from django.shortcuts import redirect, render
 from django.utils.html import strip_tags
 from django.utils.text import Truncator
 
@@ -25,6 +26,21 @@ SIMPLE_TITLES = {
     'registration_payment': 'Registration fee',
     'my_donations': 'My donations',
     'my_investments': 'My investments',
+    'dashboard': 'Dashboard',
+    'my_projects': 'My listings',
+    'create_project': 'Create a listing',
+    'pending_investments': 'Investments to review',
+    'founder_withdrawals': 'Withdrawals',
+    'founder_withdrawal_detail': 'Withdrawal',
+}
+
+
+PROJECT_VERBS = {
+    'make_pledge': 'Back',
+    'investment_proposal': 'Invest in',
+    'edit_project': 'Edit',
+    'add_update': 'Post an update for',
+    'founder_withdrawal_request': 'Withdraw from',
 }
 
 
@@ -39,12 +55,11 @@ def _meta_for(request, url_name, kwargs):
             meta['description'] = Truncator(strip_tags(p.short_description or p.description or '')).chars(160)
             if p.image:
                 meta['image'] = request.build_absolute_uri(p.image.url)
-    elif url_name in ('make_pledge', 'investment_proposal'):
+    elif url_name in PROJECT_VERBS:
         from apps.projects.models import Project
         p = Project.objects.filter(pk=kwargs.get('project_id')).only('title').first()
         if p:
-            verb = 'Back' if url_name == 'make_pledge' else 'Invest in'
-            meta['title'] = f'{verb} {p.title} · StartUpRipple'
+            meta['title'] = f'{PROJECT_VERBS[url_name]} {p.title} · StartUpRipple'
     elif url_name == 'project_list':
         meta['title'] = 'Discover projects · StartUpRipple'
     elif url_name == 'venture_list':
@@ -65,3 +80,19 @@ def spa_view(request, **kwargs):
 
 # Same behaviour as the legacy @login_required views: anonymous visitors go to log in first.
 spa_login_required = login_required(spa_view)
+
+
+@login_required
+def spa_founder_only(request, **kwargs):
+    """Founder pages: other roles are sent away with a message, as the legacy views did."""
+    if request.user.user_type != 'founder':
+        messages.error(request, 'That page is only available to founders.')
+        return redirect('accounts:dashboard')
+    return spa_view(request, **kwargs)
+
+
+@login_required
+def spa_dashboard(request, **kwargs):
+    if request.user.user_type == 'partner':
+        return redirect('srt:dashboard')
+    return spa_view(request, **kwargs)

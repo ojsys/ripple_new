@@ -120,3 +120,44 @@ __all__ = [
     'Investment', 'MIN_AMOUNT_USD', 'PaystackError', 'donation_blocker', 'investment_blocker',
     'quote', 'request_refund', 'start_donation', 'start_investment',
 ]
+
+
+# ---------------------------------------------------------------- founder actions
+
+def review_investment(investment, founder, approve):
+    """
+    Founder approves or rejects a paid investment awaiting review. Approval counts it
+    toward the venture (Investment.save updates the totals); rejection parks the money
+    in the investor's escrow pool for reuse or refund.
+    Raises PermissionError / ValueError with a user-facing message.
+    """
+    if investment.project.creator_id != founder.id:
+        raise PermissionError('You are not authorized to review this investment.')
+    if investment.status != 'pending_approval':
+        raise ValueError('This investment is not pending approval.')
+    if approve:
+        investment.status = 'approved'
+        investment.is_counted = True
+        investment.save()
+        return f'Investment of ${investment.amount:,.2f} approved. Our team will arrange the fund transfer to your account.'
+    investment.status = 'rejected'
+    investment.save()
+    escrow, _ = InvestorEscrowBalance.objects.get_or_create(investor=investment.investor)
+    escrow.credit(investment.amount)
+    return f"Investment rejected. ${investment.amount:,.2f} has been credited to the investor's pool for reuse or refund."
+
+
+def deletion_blocker(project):
+    """
+    Deleting a listing cascades to its donations and investments, so refuse once money
+    has moved. Returns a user-facing reason, or None if deleting is safe.
+    """
+    if project.donations.filter(status='completed').exists():
+        return 'This listing has received donations, so it can’t be deleted. Contact support to close it.'
+    if project.investments.exclude(payment_status='unpaid').exists():
+        return 'This listing has received investments, so it can’t be deleted. Contact support to close it.'
+    if project.srt_amount_raised:
+        return 'This listing has SRT investments, so it can’t be deleted. Contact support to close it.'
+    if project.founder_withdrawals.exists():
+        return 'This listing has withdrawal records, so it can’t be deleted. Contact support to close it.'
+    return None

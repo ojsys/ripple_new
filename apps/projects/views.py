@@ -304,6 +304,11 @@ def delete_project(request, project_id):
     """Delete a project."""
     project = get_object_or_404(Project, id=project_id, creator=request.user)
 
+    blocker = payment_services.deletion_blocker(project)
+    if blocker:
+        messages.error(request, blocker)
+        return redirect('projects:my_projects')
+
     if request.method == 'POST':
         project.delete()
         messages.success(request, 'Project deleted successfully.')
@@ -643,52 +648,26 @@ def pending_investments(request):
 def approve_investment(request, investment_id):
     """Founder approves a pending investment — funds will be released to founder."""
     investment = get_object_or_404(Investment, id=investment_id)
-
-    if request.user != investment.project.creator:
-        messages.error(request, 'You are not authorized to approve this investment.')
-        return redirect('projects:project_detail', slug=investment.project.slug)
-
-    if investment.status != 'pending_approval':
-        messages.error(request, 'This investment is not pending approval.')
-        return redirect('projects:pending_investments')
-
-    if request.method == 'POST':
-        investment.status = 'approved'
-        investment.is_counted = True
-        investment.save()  # triggers project amount_raised update via model save()
-        messages.success(
-            request,
-            f'Investment of ${investment.amount} approved. Our team will arrange the fund transfer to your account.'
-        )
-
-    return redirect('projects:pending_investments')
+    return _review_investment(request, investment, approve=True)
 
 
 @login_required
 def reject_investment(request, investment_id):
     """Founder rejects a pending investment — funds held in investor's pool."""
     investment = get_object_or_404(Investment, id=investment_id)
+    return _review_investment(request, investment, approve=False)
 
-    if request.user != investment.project.creator:
-        messages.error(request, 'You are not authorized to reject this investment.')
-        return redirect('projects:project_detail', slug=investment.project.slug)
 
-    if investment.status != 'pending_approval':
-        messages.error(request, 'This investment cannot be rejected.')
+def _review_investment(request, investment, approve):
+    if request.method != 'POST':
         return redirect('projects:pending_investments')
-
-    if request.method == 'POST':
-        investment.status = 'rejected'
-        investment.save()
-
-        escrow, _ = InvestorEscrowBalance.objects.get_or_create(investor=investment.investor)
-        escrow.credit(investment.amount)
-
-        messages.success(
-            request,
-            f'Investment rejected. ${investment.amount} has been credited to the investor\'s pool for reuse or refund.'
-        )
-
+    try:
+        messages.success(request, payment_services.review_investment(investment, request.user, approve))
+    except PermissionError as e:
+        messages.error(request, str(e))
+        return redirect('projects:project_detail', slug=investment.project.slug)
+    except ValueError as e:
+        messages.error(request, str(e))
     return redirect('projects:pending_investments')
 
 

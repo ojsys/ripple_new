@@ -163,11 +163,13 @@ class Project(models.Model):
     def save(self, *args, **kwargs):
         if not self.slug:
             from django.utils.text import slugify
-            base_slug = slugify(self.title)
+            max_len = self._meta.get_field('slug').max_length
+            base_slug = slugify(self.title)[:max_len].strip('-') or 'listing'
             slug = base_slug
             counter = 1
             while Project.objects.filter(slug=slug).exclude(pk=self.pk).exists():
-                slug = f"{base_slug}-{counter}"
+                suffix = f"-{counter}"
+                slug = f"{base_slug[:max_len - len(suffix)].rstrip('-')}{suffix}"
                 counter += 1
             self.slug = slug
         super().save(*args, **kwargs)

@@ -1,6 +1,8 @@
 """Serializers for the React frontend (read-mostly, public discovery + session)."""
 from rest_framework import serializers
 
+from apps.core.sanitize import clean_html
+
 from apps.projects.models import Project, Category, Reward, Update
 
 
@@ -27,9 +29,14 @@ class RewardSerializer(serializers.ModelSerializer):
 
 
 class UpdateSerializer(serializers.ModelSerializer):
+    content = serializers.SerializerMethodField()
+
     class Meta:
         model = Update
         fields = ['id', 'title', 'content', 'created_at']
+
+    def get_content(self, obj):
+        return clean_html(obj.content)
 
 
 class CreatorSerializer(serializers.Serializer):
@@ -79,6 +86,7 @@ class ProjectDetailSerializer(ProjectCardSerializer):
     rewards = RewardSerializer(many=True, read_only=True)
     updates = serializers.SerializerMethodField()
     is_owner = serializers.SerializerMethodField()
+    description = serializers.SerializerMethodField()
 
     class Meta(ProjectCardSerializer.Meta):
         fields = ProjectCardSerializer.Meta.fields + [
@@ -88,6 +96,10 @@ class ProjectDetailSerializer(ProjectCardSerializer):
             'minimum_investment', 'maximum_investment',
             'backers_count', 'rewards', 'updates', 'is_owner',
         ]
+
+    def get_description(self, obj):
+        # Sanitized on the way out too, so stories saved by the legacy form are safe.
+        return clean_html(obj.description)
 
     def get_backers_count(self, obj):
         return obj.get_backers_count()

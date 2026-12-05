@@ -13,6 +13,14 @@ const SPA_PATTERNS = [
   /^\/accounts\/reset\/[^/]+\/[^/]+\/$/,
   /^\/projects\/\d+\/(pledge|invest)\/$/,
   /^\/my-(donations|investments)\/$/,
+  /^\/accounts\/dashboard\/$/,
+  /^\/my-projects\/$/,
+  /^\/projects\/create\/$/,
+  /^\/projects\/\d+\/(edit|add-update)\/$/,
+  /^\/my-ventures\/pending-investments\/$/,
+  /^\/funding\/withdrawals\/$/,
+  /^\/funding\/withdraw\/\d+\/$/,
+  /^\/funding\/withdrawals\/(?!staff\/)[^/]+\/$/,
 ]
 
 export function isSpaPath(href: string) {

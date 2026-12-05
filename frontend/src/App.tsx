@@ -13,6 +13,9 @@ import {
 } from '@/pages/auth/PasswordReset'
 import RegistrationPayment from '@/pages/auth/RegistrationPayment'
 import CompleteProfile from '@/pages/auth/CompleteProfile'
+/** Route-level code splitting: founder pages (and the rich-text editor) load on demand. */
+const page = (load: () => Promise<{ default: React.ComponentType }>) => async () => ({ Component: (await load()).default })
+
 import { RequireAuth } from '@/components/RequireAuth'
 import Checkout from '@/pages/backer/Checkout'
 import MyDonations from '@/pages/backer/MyDonations'
@@ -36,6 +39,15 @@ const router = createBrowserRouter([
           { path: '/projects/:projectId/invest', element: <Checkout /> },
           { path: '/my-donations', element: <MyDonations /> },
           { path: '/my-investments', element: <MyInvestments /> },
+          { path: '/accounts/dashboard', lazy: page(() => import('@/pages/Dashboard')) },
+          { path: '/my-projects', lazy: page(() => import('@/pages/founder/MyListings')) },
+          { path: '/projects/create', lazy: page(() => import('@/pages/founder/ListingForm')) },
+          { path: '/projects/:projectId/edit', lazy: page(() => import('@/pages/founder/ListingForm')) },
+          { path: '/projects/:projectId/add-update', lazy: page(() => import('@/pages/founder/PostUpdate')) },
+          { path: '/my-ventures/pending-investments', lazy: page(() => import('@/pages/founder/PendingInvestments')) },
+          { path: '/funding/withdrawals', lazy: page(() => import('@/pages/founder/Withdrawals')) },
+          { path: '/funding/withdraw/:projectId', lazy: page(() => import('@/pages/founder/WithdrawalRequest')) },
+          { path: '/funding/withdrawals/:reference', lazy: page(() => import('@/pages/founder/WithdrawalDetail')) },
         ],
       },
       { path: '*', element: <NotFound /> },

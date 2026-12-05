@@ -92,3 +92,11 @@ Always open the site through Django (`localhost:8000`), never through `:5173`, s
   - Paystack calls live in `apps/payments/paystack.py`; donation/investment/refund logic lives in `apps/projects/services.py`, shared by the legacy views and the API.
   - Paystack callbacks and the legacy refund POST stay as Django views; their flash messages show as toasts in the SPA.
   - New validation: minimum $1, reward minimum, investment term min/max (enforced server-side), and the checkout blocks founders from investing in their own venture upfront.
+- [x] Phase 4: Founder
+  - Dashboard (`/accounts/dashboard/`, role-aware for founders, investors and donors; partners still go to `/srt/`), My listings, create/edit listing (5 steps, TipTap rich-text editor, inline rewards, inline new category, delete), post update, investments to review, withdrawals (list, request with live bank-account name lookup, detail with cancel).
+  - Founder pages are server-guarded by `spa_founder_only`; `/funding/withdrawals/staff/` and the POST-only legacy routes (approve/reject/cancel/delete) stay on Django views.
+  - Shared logic: `apps/projects/services.py` (review_investment, deletion_blocker), `apps/funding/services.py` (balances, submit_withdrawal).
+  - Security: rich text is sanitized with `nh3` (`apps/core/sanitize.py`) on save and when served by the API. Legacy Django templates that render `|safe` are not covered yet (Phase 8).
+  - Safety: listings that have received money can't be deleted or switch type (deleting used to cascade-delete donations).
+  - Fixed: slugs for long titles overflowed the 50-character column; every full page load restored the previous page's scroll position.
+  - Founder pages are code-split; the rich-text editor (~130 kB gzipped) only loads there.

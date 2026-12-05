@@ -1,4 +1,4 @@
-import { forwardRef, useEffect, useId, useMemo, useState, type InputHTMLAttributes, type ReactNode, type TextareaHTMLAttributes } from 'react'
+import { forwardRef, useEffect, useId, useMemo, useState, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from 'react'
 import { AlertCircle, Eye, EyeOff, Upload } from 'lucide-react'
 import { ApiError } from '@/lib/api'
 import { cn } from '@/lib/format'
@@ -14,12 +14,12 @@ export function readErrors(err: unknown): { detail: string; errors: FieldErrors 
   return { detail: 'Something went wrong. Check your connection and try again.', errors: {} }
 }
 
-const control =
+export const control =
   'block w-full rounded-xl border-0 bg-white px-4 text-ink-950 shadow-sm ring-1 ring-inset ring-ink-200 transition placeholder:text-ink-400 focus:outline-none focus:ring-2 focus:ring-brand-500 disabled:bg-ink-50 aria-[invalid=true]:ring-red-400 aria-[invalid=true]:focus:ring-red-500'
 
 type FieldProps = { label: ReactNode; error?: string[]; hint?: ReactNode; optional?: boolean; className?: string }
 
-function Field({ id, label, error, hint, optional, className, children }: FieldProps & { id: string; children: ReactNode }) {
+export function Field({ id, label, error, hint, optional, className, children }: FieldProps & { id: string; children: ReactNode }) {
   return (
     <div className={className}>
       <label htmlFor={id} className="mb-1.5 flex items-baseline justify-between text-sm font-medium text-ink-800">
@@ -70,6 +70,17 @@ export function TextAreaField({ label, error, hint, optional, className, ...inpu
   return (
     <Field id={id} label={label} error={error} hint={hint} optional={optional} className={className}>
       <textarea id={id} aria-invalid={!!error?.length} className={cn(control, 'min-h-28 py-3 leading-relaxed')} {...input} />
+    </Field>
+  )
+}
+
+export function SelectField({ label, error, hint, optional, className, children, ...select }: FieldProps & SelectHTMLAttributes<HTMLSelectElement>) {
+  const id = useId()
+  return (
+    <Field id={id} label={label} error={error} hint={hint} optional={optional} className={className}>
+      <select id={id} aria-invalid={!!error?.length} className={cn(control, 'h-12 appearance-none bg-[url(\'data:image/svg+xml;utf8,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 20 20%22 fill=%22%2364748b%22><path d=%22M5.5 7.5 10 12l4.5-4.5%22 stroke=%22%2364748b%22 stroke-width=%221.5%22 fill=%22none%22/></svg>\')] bg-[length:1.25rem] bg-[right_0.9rem_center] bg-no-repeat pr-10')} {...select}>
+        {children}
+      </select>
     </Field>
   )
 }

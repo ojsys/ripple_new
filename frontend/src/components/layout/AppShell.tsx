@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { scrollKey } from '@/lib/scroll'
 import { Outlet, ScrollRestoration, useLocation } from 'react-router-dom'
 import { Eye, X } from 'lucide-react'
 import { session } from '@/lib/session'
@@ -78,7 +79,7 @@ export function AppShell() {
         <Outlet />
       </main>
       <Footer />
-      <ScrollRestoration />
+      <ScrollRestoration getKey={scrollKey} />
     </div>
   )
 }

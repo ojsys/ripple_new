@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { scrollKey } from '@/lib/scroll'
 import { Outlet, ScrollRestoration } from 'react-router-dom'
 import { CheckCircle2 } from 'lucide-react'
 import { stock } from '@/lib/stock'
@@ -41,7 +42,7 @@ export function AuthLayout() {
           </ul>
         </div>
       </aside>
-      <ScrollRestoration />
+      <ScrollRestoration getKey={scrollKey} />
     </div>
   )
 }
