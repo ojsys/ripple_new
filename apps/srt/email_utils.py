@@ -2,20 +2,28 @@
 Email notification utilities for SRT (StartUpRipple Tokens) system.
 Handles sending email notifications for token purchases, withdrawals, and other SRT events.
 """
-from django.core.mail import EmailMultiAlternatives
-from django.conf import settings
+
 import logging
+
+from django.conf import settings
+from django.core.mail import EmailMultiAlternatives
+
 from apps.core.email_templates import (
-    get_base_email_template, get_info_box, get_warning_box,
-    get_success_box, get_highlight_box, get_account_box, ICONS
+    ICONS,
+    get_account_box,
+    get_base_email_template,
+    get_highlight_box,
+    get_info_box,
+    get_success_box,
+    get_warning_box,
 )
 
 logger = logging.getLogger(__name__)
 
 # Admin email for notifications
-ADMIN_EMAIL = getattr(settings, 'ADMIN_EMAIL', 'admin@startupripple.com')
-ADMIN_EMAILS = getattr(settings, 'ADMIN_EMAILS', [ADMIN_EMAIL])
-SITE_URL = getattr(settings, 'SITE_URL', 'https://startupripple.com')
+ADMIN_EMAIL = getattr(settings, "ADMIN_EMAIL", "admin@startupripple.com")
+ADMIN_EMAILS = getattr(settings, "ADMIN_EMAILS", [ADMIN_EMAIL])
+SITE_URL = getattr(settings, "SITE_URL", "https://startupripple.com")
 
 
 def send_email(subject, html_content, text_content, to_emails, from_email=None):
@@ -55,6 +63,7 @@ def send_email(subject, html_content, text_content, to_emails, from_email=None):
 # TOKEN PURCHASE NOTIFICATIONS
 # ============================================
 
+
 def send_token_purchase_confirmation_to_user(purchase):
     """
     Send token purchase confirmation email to the user.
@@ -67,7 +76,7 @@ def send_token_purchase_confirmation_to_user(purchase):
 
     subject = f"Token Purchase Confirmed - {purchase.total_tokens:,.2f} SRT"
 
-    content = f'''
+    content = f"""
     <p style="margin: 0 0 25px 0; font-size: 16px; line-height: 1.7; color: #4a5568; text-align: center;">
         Hi <strong style="color: #1a1a2e;">{user_name}</strong>,
     </p>
@@ -75,18 +84,24 @@ def send_token_purchase_confirmation_to_user(purchase):
     <p style="margin: 0 0 25px 0; font-size: 16px; line-height: 1.7; color: #4a5568; text-align: center;">
         Great news! Your token purchase has been successfully processed.
     </p>
-    '''
+    """
 
-    content += get_highlight_box("Tokens Purchased", f"{purchase.total_tokens:,.2f} SRT", "#0d9488")
+    content += get_highlight_box(
+        "Tokens Purchased", f"{purchase.total_tokens:,.2f} SRT", "#0d9488"
+    )
 
-    content += get_info_box("Purchase Details", [
-        ("Reference", purchase.paystack_reference),
-        ("Amount Paid", f"NGN {purchase.amount_ngn:,.2f}"),
-        ("Tokens Received", f"{purchase.tokens:,.2f} SRT"),
-        ("Bonus Tokens", f"{purchase.bonus_tokens:,.2f} SRT"),
-        ("Date", purchase.created_at.strftime('%B %d, %Y at %H:%M')),
-        ("New Balance", f"{purchase.account.token_balance:,.2f} SRT"),
-    ], "#0d9488")
+    content += get_info_box(
+        "Purchase Details",
+        [
+            ("Reference", purchase.paystack_reference),
+            ("Amount Paid", f"NGN {purchase.amount_ngn:,.2f}"),
+            ("Tokens Received", f"{purchase.tokens:,.2f} SRT"),
+            ("Bonus Tokens", f"{purchase.bonus_tokens:,.2f} SRT"),
+            ("Date", purchase.created_at.strftime("%B %d, %Y at %H:%M")),
+            ("New Balance", f"{purchase.account.token_balance:,.2f} SRT"),
+        ],
+        "#0d9488",
+    )
 
     content += get_success_box(
         "<strong>Your tokens are ready!</strong> You can now invest in ventures or withdraw at any time."
@@ -99,8 +114,8 @@ def send_token_purchase_confirmation_to_user(purchase):
         button_text="View Dashboard",
         button_url=f"{SITE_URL}/srt/dashboard/",
         header_color="#0d9488",
-        icon=ICONS['check'],
-        footer_text="Thank you for investing with StartUpRipple!"
+        icon=ICONS["check"],
+        footer_text="Thank you for investing with StartUpRipple!",
     )
 
     text_content = f"""
@@ -137,28 +152,36 @@ def send_token_purchase_notification_to_admin(purchase):
     """
     user = purchase.partner
 
-    subject = f"[ADMIN] New Token Purchase - {purchase.total_tokens:,.2f} SRT by {user.email}"
+    subject = (
+        f"[ADMIN] New Token Purchase - {purchase.total_tokens:,.2f} SRT by {user.email}"
+    )
 
-    content = f'''
+    content = f"""
     <p style="margin: 0 0 25px 0; font-size: 16px; line-height: 1.7; color: #4a5568; text-align: center;">
         A new token purchase has been completed on the platform.
     </p>
-    '''
+    """
 
-    content += get_highlight_box("Amount Received", f"NGN {purchase.amount_ngn:,.2f}", "#1e40af")
+    content += get_highlight_box(
+        "Amount Received", f"NGN {purchase.amount_ngn:,.2f}", "#1e40af"
+    )
 
-    content += get_info_box("Purchase Details", [
-        ("Reference", purchase.paystack_reference),
-        ("Partner", user.get_full_name() or user.email),
-        ("Email", user.email),
-        ("Amount Paid", f"NGN {purchase.amount_ngn:,.2f}"),
-        ("Tokens Purchased", f"{purchase.tokens:,.2f} SRT"),
-        ("Bonus Tokens", f"{purchase.bonus_tokens:,.2f} SRT"),
-        ("Payment Method", "Paystack"),
-        ("Payment Reference", purchase.paystack_reference),
-        ("Date", purchase.created_at.strftime('%B %d, %Y at %H:%M')),
-        ("Partner Balance", f"{purchase.account.token_balance:,.2f} SRT"),
-    ], "#1e40af")
+    content += get_info_box(
+        "Purchase Details",
+        [
+            ("Reference", purchase.paystack_reference),
+            ("Partner", user.get_full_name() or user.email),
+            ("Email", user.email),
+            ("Amount Paid", f"NGN {purchase.amount_ngn:,.2f}"),
+            ("Tokens Purchased", f"{purchase.tokens:,.2f} SRT"),
+            ("Bonus Tokens", f"{purchase.bonus_tokens:,.2f} SRT"),
+            ("Payment Method", "Paystack"),
+            ("Payment Reference", purchase.paystack_reference),
+            ("Date", purchase.created_at.strftime("%B %d, %Y at %H:%M")),
+            ("Partner Balance", f"{purchase.account.token_balance:,.2f} SRT"),
+        ],
+        "#1e40af",
+    )
 
     html_content = get_base_email_template(
         title="New Token Purchase",
@@ -167,8 +190,8 @@ def send_token_purchase_notification_to_admin(purchase):
         button_text="View in Admin",
         button_url=f"{SITE_URL}/admin/srt/tokenpurchase/",
         header_color="#1e40af",
-        icon=ICONS['money'],
-        footer_text="This is an automated admin notification."
+        icon=ICONS["money"],
+        footer_text="This is an automated admin notification.",
     )
 
     text_content = f"""
@@ -196,6 +219,7 @@ View in admin: {SITE_URL}/admin/srt/tokenpurchase/
 # WITHDRAWAL NOTIFICATIONS
 # ============================================
 
+
 def send_withdrawal_request_to_user(withdrawal):
     """
     Send withdrawal request confirmation to user.
@@ -208,7 +232,7 @@ def send_withdrawal_request_to_user(withdrawal):
 
     subject = f"Withdrawal Request Received - {withdrawal.tokens:,.2f} SRT"
 
-    content = f'''
+    content = f"""
     <p style="margin: 0 0 25px 0; font-size: 16px; line-height: 1.7; color: #4a5568; text-align: center;">
         Hi <strong style="color: #1a1a2e;">{user_name}</strong>,
     </p>
@@ -216,23 +240,33 @@ def send_withdrawal_request_to_user(withdrawal):
     <p style="margin: 0 0 25px 0; font-size: 16px; line-height: 1.7; color: #4a5568; text-align: center;">
         Your withdrawal request has been received and is being processed.
     </p>
-    '''
+    """
 
-    content += get_highlight_box("Amount to Receive", f"NGN {withdrawal.amount_ngn:,.2f}", "#0d9488")
+    content += get_highlight_box(
+        "Amount to Receive", f"NGN {withdrawal.amount_ngn:,.2f}", "#0d9488"
+    )
 
-    content += get_info_box("Withdrawal Details", [
-        ("Reference", withdrawal.reference),
-        ("Tokens", f"{withdrawal.tokens:,.2f} SRT"),
-        ("Processing Fee", f"NGN {withdrawal.fee:,.2f}"),
-        ("Amount to Receive", f"NGN {withdrawal.amount_ngn:,.2f}"),
-        ("Status", "Pending"),
-    ], "#0d9488")
+    content += get_info_box(
+        "Withdrawal Details",
+        [
+            ("Reference", withdrawal.reference),
+            ("Tokens", f"{withdrawal.tokens:,.2f} SRT"),
+            ("Processing Fee", f"NGN {withdrawal.fee:,.2f}"),
+            ("Amount to Receive", f"NGN {withdrawal.amount_ngn:,.2f}"),
+            ("Status", "Pending"),
+        ],
+        "#0d9488",
+    )
 
-    content += get_info_box("Bank Details", [
-        ("Bank", withdrawal.get_bank_name_display()),
-        ("Account Number", withdrawal.account_number),
-        ("Account Name", withdrawal.account_name),
-    ], "#0d9488")
+    content += get_info_box(
+        "Bank Details",
+        [
+            ("Bank", withdrawal.get_bank_name_display()),
+            ("Account Number", withdrawal.account_number),
+            ("Account Name", withdrawal.account_name),
+        ],
+        "#0d9488",
+    )
 
     content += get_warning_box(
         "<strong>What happens next?</strong> Our team will review and process your withdrawal request. "
@@ -246,8 +280,8 @@ def send_withdrawal_request_to_user(withdrawal):
         button_text="Track Withdrawal",
         button_url=f"{SITE_URL}/srt/withdrawal/{withdrawal.reference}/",
         header_color="#0d9488",
-        icon=ICONS['bank'],
-        footer_text="Thank you for using StartUpRipple!"
+        icon=ICONS["bank"],
+        footer_text="Thank you for using StartUpRipple!",
     )
 
     text_content = f"""
@@ -288,29 +322,39 @@ def send_withdrawal_request_to_admin(withdrawal):
 
     subject = f"[ADMIN] New Withdrawal Request - NGN {withdrawal.amount_ngn:,.2f} by {user.email}"
 
-    content = f'''
+    content = f"""
     <p style="margin: 0 0 25px 0; font-size: 16px; line-height: 1.7; color: #4a5568; text-align: center;">
         A new withdrawal request requires your attention.
     </p>
-    '''
+    """
 
-    content += get_highlight_box("Amount to Pay", f"NGN {withdrawal.amount_ngn:,.2f}", "#dc2626")
+    content += get_highlight_box(
+        "Amount to Pay", f"NGN {withdrawal.amount_ngn:,.2f}", "#dc2626"
+    )
 
-    content += get_info_box("Withdrawal Details", [
-        ("Reference", withdrawal.reference),
-        ("Partner", user.get_full_name() or user.email),
-        ("Email", user.email),
-        ("Tokens", f"{withdrawal.tokens:,.2f} SRT"),
-        ("Fee Deducted", f"NGN {withdrawal.fee:,.2f}"),
-        ("Amount to Pay", f"NGN {withdrawal.amount_ngn:,.2f}"),
-        ("Date Requested", withdrawal.created_at.strftime('%B %d, %Y at %H:%M')),
-    ], "#dc2626")
+    content += get_info_box(
+        "Withdrawal Details",
+        [
+            ("Reference", withdrawal.reference),
+            ("Partner", user.get_full_name() or user.email),
+            ("Email", user.email),
+            ("Tokens", f"{withdrawal.tokens:,.2f} SRT"),
+            ("Fee Deducted", f"NGN {withdrawal.fee:,.2f}"),
+            ("Amount to Pay", f"NGN {withdrawal.amount_ngn:,.2f}"),
+            ("Date Requested", withdrawal.created_at.strftime("%B %d, %Y at %H:%M")),
+        ],
+        "#dc2626",
+    )
 
-    content += get_info_box("Bank Details for Payment", [
-        ("Bank", withdrawal.get_bank_name_display()),
-        ("Account Number", f"<strong>{withdrawal.account_number}</strong>"),
-        ("Account Name", f"<strong>{withdrawal.account_name}</strong>"),
-    ], "#dc2626")
+    content += get_info_box(
+        "Bank Details for Payment",
+        [
+            ("Bank", withdrawal.get_bank_name_display()),
+            ("Account Number", f"<strong>{withdrawal.account_number}</strong>"),
+            ("Account Name", f"<strong>{withdrawal.account_name}</strong>"),
+        ],
+        "#dc2626",
+    )
 
     content += get_warning_box(
         "<strong>Action Required:</strong> Please review and process this withdrawal request in the admin panel."
@@ -323,8 +367,8 @@ def send_withdrawal_request_to_admin(withdrawal):
         button_text="Process Withdrawal",
         button_url=f"{SITE_URL}/admin/srt/tokenwithdrawal/{withdrawal.id}/change/",
         header_color="#dc2626",
-        icon=ICONS['warning'],
-        footer_text="This is an automated admin notification."
+        icon=ICONS["warning"],
+        footer_text="This is an automated admin notification.",
     )
 
     text_content = f"""
@@ -364,7 +408,7 @@ def send_withdrawal_approved_to_user(withdrawal):
 
     subject = f"Withdrawal Approved - {withdrawal.reference}"
 
-    content = f'''
+    content = f"""
     <p style="margin: 0 0 25px 0; font-size: 16px; line-height: 1.7; color: #4a5568; text-align: center;">
         Hi <strong style="color: #1a1a2e;">{user_name}</strong>,
     </p>
@@ -372,16 +416,25 @@ def send_withdrawal_approved_to_user(withdrawal):
     <p style="margin: 0 0 25px 0; font-size: 16px; line-height: 1.7; color: #4a5568; text-align: center;">
         Great news! Your withdrawal request has been approved and is being processed for payment.
     </p>
-    '''
+    """
 
-    content += get_highlight_box("Amount to Receive", f"NGN {withdrawal.amount_ngn:,.2f}", "#059669")
+    content += get_highlight_box(
+        "Amount to Receive", f"NGN {withdrawal.amount_ngn:,.2f}", "#059669"
+    )
 
-    content += get_info_box("Withdrawal Details", [
-        ("Reference", withdrawal.reference),
-        ("Status", '<span style="color: #059669; font-weight: 600;">Approved</span>'),
-        ("Bank", withdrawal.get_bank_name_display()),
-        ("Account", withdrawal.account_number),
-    ], "#059669")
+    content += get_info_box(
+        "Withdrawal Details",
+        [
+            ("Reference", withdrawal.reference),
+            (
+                "Status",
+                '<span style="color: #059669; font-weight: 600;">Approved</span>',
+            ),
+            ("Bank", withdrawal.get_bank_name_display()),
+            ("Account", withdrawal.account_number),
+        ],
+        "#059669",
+    )
 
     content += get_success_box(
         "<strong>Payment is on the way!</strong> You'll receive another email once the payment has been completed."
@@ -394,8 +447,8 @@ def send_withdrawal_approved_to_user(withdrawal):
         button_text="Track Withdrawal",
         button_url=f"{SITE_URL}/srt/withdrawal/{withdrawal.reference}/",
         header_color="#059669",
-        icon=ICONS['thumbs_up'],
-        footer_text="Thank you for using StartUpRipple!"
+        icon=ICONS["thumbs_up"],
+        footer_text="Thank you for using StartUpRipple!",
     )
 
     text_content = f"""
@@ -429,7 +482,7 @@ def send_withdrawal_completed_to_user(withdrawal):
 
     subject = f"Withdrawal Completed - NGN {withdrawal.amount_ngn:,.2f} Sent!"
 
-    content = f'''
+    content = f"""
     <p style="margin: 0 0 25px 0; font-size: 16px; line-height: 1.7; color: #4a5568; text-align: center;">
         Hi <strong style="color: #1a1a2e;">{user_name}</strong>,
     </p>
@@ -437,9 +490,11 @@ def send_withdrawal_completed_to_user(withdrawal):
     <p style="margin: 0 0 25px 0; font-size: 16px; line-height: 1.7; color: #4a5568; text-align: center;">
         Your withdrawal has been completed! The funds have been sent to your bank account.
     </p>
-    '''
+    """
 
-    content += get_highlight_box("Amount Sent", f"NGN {withdrawal.amount_ngn:,.2f}", "#059669")
+    content += get_highlight_box(
+        "Amount Sent", f"NGN {withdrawal.amount_ngn:,.2f}", "#059669"
+    )
 
     rows = [
         ("Reference", withdrawal.reference),
@@ -450,7 +505,9 @@ def send_withdrawal_completed_to_user(withdrawal):
         ("Account", withdrawal.account_number),
     ]
     if withdrawal.completed_at:
-        rows.append(("Completed On", withdrawal.completed_at.strftime('%B %d, %Y at %H:%M')))
+        rows.append(
+            ("Completed On", withdrawal.completed_at.strftime("%B %d, %Y at %H:%M"))
+        )
     if withdrawal.payment_reference:
         rows.append(("Payment Reference", withdrawal.payment_reference))
 
@@ -468,8 +525,8 @@ def send_withdrawal_completed_to_user(withdrawal):
         button_text="Go to Dashboard",
         button_url=f"{SITE_URL}/srt/dashboard/",
         header_color="#059669",
-        icon=ICONS['celebrate'],
-        footer_text="Thank you for being a StartUpRipple partner!"
+        icon=ICONS["celebrate"],
+        footer_text="Thank you for being a StartUpRipple partner!",
     )
 
     text_content = f"""
@@ -507,7 +564,7 @@ def send_withdrawal_rejected_to_user(withdrawal):
 
     subject = f"Withdrawal Request Declined - {withdrawal.reference}"
 
-    content = f'''
+    content = f"""
     <p style="margin: 0 0 25px 0; font-size: 16px; line-height: 1.7; color: #4a5568; text-align: center;">
         Hi <strong style="color: #1a1a2e;">{user_name}</strong>,
     </p>
@@ -515,19 +572,26 @@ def send_withdrawal_rejected_to_user(withdrawal):
     <p style="margin: 0 0 25px 0; font-size: 16px; line-height: 1.7; color: #4a5568; text-align: center;">
         We regret to inform you that your withdrawal request has been declined.
     </p>
-    '''
+    """
 
-    content += get_info_box("Withdrawal Details", [
-        ("Reference", withdrawal.reference),
-        ("Tokens", f"{withdrawal.tokens:,.2f} SRT"),
-        ("Amount", f"NGN {withdrawal.amount_ngn:,.2f}"),
-        ("Status", '<span style="color: #dc2626; font-weight: 600;">Rejected</span>'),
-    ], "#dc2626")
+    content += get_info_box(
+        "Withdrawal Details",
+        [
+            ("Reference", withdrawal.reference),
+            ("Tokens", f"{withdrawal.tokens:,.2f} SRT"),
+            ("Amount", f"NGN {withdrawal.amount_ngn:,.2f}"),
+            (
+                "Status",
+                '<span style="color: #dc2626; font-weight: 600;">Rejected</span>',
+            ),
+        ],
+        "#dc2626",
+    )
 
     if withdrawal.admin_notes:
         content += get_warning_box(f"<strong>Reason:</strong> {withdrawal.admin_notes}")
 
-    content += f'''
+    content += f"""
     <p style="margin: 25px 0; font-size: 16px; line-height: 1.7; color: #4a5568; text-align: center;">
         <strong>Your tokens have been returned</strong> to your account balance. You can submit a new withdrawal request after addressing any issues.
     </p>
@@ -535,7 +599,7 @@ def send_withdrawal_rejected_to_user(withdrawal):
     <p style="margin: 0 0 25px 0; font-size: 14px; line-height: 1.6; color: #718096; text-align: center;">
         If you have any questions, please contact our support team.
     </p>
-    '''
+    """
 
     html_content = get_base_email_template(
         title="Withdrawal Declined",
@@ -544,8 +608,8 @@ def send_withdrawal_rejected_to_user(withdrawal):
         button_text="Submit New Request",
         button_url=f"{SITE_URL}/srt/withdraw/",
         header_color="#dc2626",
-        icon=ICONS['warning'],
-        footer_text="If you need assistance, please contact support."
+        icon=ICONS["warning"],
+        footer_text="If you need assistance, please contact support.",
     )
 
     text_content = f"""

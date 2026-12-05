@@ -8,6 +8,7 @@ class EmailVerificationTokenGenerator(PasswordResetTokenGenerator):
     even after the email is verified, preventing errors on repeated clicks.
     The timestamp in the token ensures it still expires.
     """
+
     def _make_hash_value(self, user, timestamp):
         # The hash is made of stable user data.
         return f"{user.pk}{timestamp}{user.email}"

@@ -1,19 +1,29 @@
-from django.db import models
-from django.conf import settings
-from django.utils import timezone
-from django.core.validators import MinValueValidator
-from decimal import Decimal
 import uuid
+from decimal import Decimal
+
 from dateutil.relativedelta import relativedelta
+from django.conf import settings
+from django.core.validators import MinValueValidator
+from django.db import models
+from django.utils import timezone
 
 
 class TokenPackage(models.Model):
     """Predefined SRT token purchase packages"""
+
     name = models.CharField(max_length=100)
-    tokens = models.PositiveIntegerField(help_text="Number of SRT tokens in this package")
-    price_ngn = models.DecimalField(max_digits=12, decimal_places=2, help_text="Price in NGN")
-    price_usd = models.DecimalField(max_digits=10, decimal_places=2, help_text="Price in USD")
-    bonus_tokens = models.PositiveIntegerField(default=0, help_text="Bonus tokens included")
+    tokens = models.PositiveIntegerField(
+        help_text="Number of SRT tokens in this package"
+    )
+    price_ngn = models.DecimalField(
+        max_digits=12, decimal_places=2, help_text="Price in NGN"
+    )
+    price_usd = models.DecimalField(
+        max_digits=10, decimal_places=2, help_text="Price in USD"
+    )
+    bonus_tokens = models.PositiveIntegerField(
+        default=0, help_text="Bonus tokens included"
+    )
     is_active = models.BooleanField(default=True)
     is_featured = models.BooleanField(default=False)
     description = models.TextField(blank=True)
@@ -21,7 +31,7 @@ class TokenPackage(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
-        ordering = ['order', 'price_ngn']
+        ordering = ["order", "price_ngn"]
         verbose_name = "Token Package"
         verbose_name_plural = "Token Packages"
 
@@ -36,49 +46,46 @@ class TokenPackage(models.Model):
     def price_per_token(self):
         if self.total_tokens > 0:
             return self.price_ngn / self.total_tokens
-        return Decimal('0')
+        return Decimal("0")
 
 
 class PartnerCapitalAccount(models.Model):
     """Partner's SRT token account - holds their token balance and investment tracking"""
+
     partner = models.OneToOneField(
         settings.AUTH_USER_MODEL,
         on_delete=models.CASCADE,
-        related_name='capital_account'
+        related_name="capital_account",
     )
     token_balance = models.DecimalField(
         max_digits=15,
         decimal_places=2,
-        default=Decimal('0.00'),
-        validators=[MinValueValidator(Decimal('0.00'))]
+        default=Decimal("0.00"),
+        validators=[MinValueValidator(Decimal("0.00"))],
     )
     total_tokens_purchased = models.DecimalField(
-        max_digits=15,
-        decimal_places=2,
-        default=Decimal('0.00')
+        max_digits=15, decimal_places=2, default=Decimal("0.00")
     )
     total_tokens_invested = models.DecimalField(
-        max_digits=15,
-        decimal_places=2,
-        default=Decimal('0.00')
+        max_digits=15, decimal_places=2, default=Decimal("0.00")
     )
     total_tokens_earned = models.DecimalField(
         max_digits=15,
         decimal_places=2,
-        default=Decimal('0.00'),
-        help_text="Tokens earned from returns, bonuses, referrals"
+        default=Decimal("0.00"),
+        help_text="Tokens earned from returns, bonuses, referrals",
     )
     total_investment_value_ngn = models.DecimalField(
         max_digits=15,
         decimal_places=2,
-        default=Decimal('0.00'),
-        help_text="Total NGN value of all investments"
+        default=Decimal("0.00"),
+        help_text="Total NGN value of all investments",
     )
     locked_tokens = models.DecimalField(
         max_digits=15,
         decimal_places=2,
-        default=Decimal('0.00'),
-        help_text="Tokens locked in active investments"
+        default=Decimal("0.00"),
+        help_text="Tokens locked in active investments",
     )
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
@@ -95,14 +102,16 @@ class PartnerCapitalAccount(models.Model):
         """Tokens available for investment (not locked)"""
         return self.token_balance - self.locked_tokens
 
-    def add_tokens(self, amount, transaction_type='purchase', reference=None, description=''):
+    def add_tokens(
+        self, amount, transaction_type="purchase", reference=None, description=""
+    ):
         """Add tokens to the account and create a transaction record"""
         amount = Decimal(str(amount))
         self.token_balance += amount
 
-        if transaction_type == 'purchase':
+        if transaction_type == "purchase":
             self.total_tokens_purchased += amount
-        elif transaction_type in ['return', 'bonus', 'referral']:
+        elif transaction_type in ["return", "bonus", "referral"]:
             self.total_tokens_earned += amount
 
         self.save()
@@ -114,11 +123,11 @@ class PartnerCapitalAccount(models.Model):
             amount=amount,
             balance_after=self.token_balance,
             reference=reference or str(uuid.uuid4())[:12].upper(),
-            description=description
+            description=description,
         )
         return True
 
-    def invest_tokens(self, amount, venture=None, project=None, description=''):
+    def invest_tokens(self, amount, venture=None, project=None, description=""):
         """Invest tokens in a venture or project"""
         amount = Decimal(str(amount))
         if amount > self.available_tokens:
@@ -135,17 +144,19 @@ class PartnerCapitalAccount(models.Model):
         # Create transaction record
         SRTTransaction.objects.create(
             account=self,
-            transaction_type='investment',
+            transaction_type="investment",
             amount=-amount,
             balance_after=self.token_balance,
             venture=venture,
             project=project,
             reference=str(uuid.uuid4())[:12].upper(),
-            description=description or f"Investment in {target.title}"
+            description=description or f"Investment in {target.title}",
         )
         return True
 
-    def release_tokens(self, amount, venture=None, project=None, is_return=False, description=''):
+    def release_tokens(
+        self, amount, venture=None, project=None, is_return=False, description=""
+    ):
         """Release locked tokens (from completed/cancelled investment)"""
         amount = Decimal(str(amount))
         self.locked_tokens -= amount
@@ -159,17 +170,17 @@ class PartnerCapitalAccount(models.Model):
         if is_return:
             SRTTransaction.objects.create(
                 account=self,
-                transaction_type='return',
+                transaction_type="return",
                 amount=amount,
                 balance_after=self.token_balance,
                 venture=venture,
                 project=project,
                 reference=str(uuid.uuid4())[:12].upper(),
-                description=description or "Investment return"
+                description=description or "Investment return",
             )
         return True
 
-    def withdraw_tokens(self, amount, reference=None, description=''):
+    def withdraw_tokens(self, amount, reference=None, description=""):
         """Withdraw tokens from the account (converts to NGN)"""
         amount = Decimal(str(amount))
         if amount > self.available_tokens:
@@ -181,36 +192,37 @@ class PartnerCapitalAccount(models.Model):
         # Create withdrawal transaction record
         SRTTransaction.objects.create(
             account=self,
-            transaction_type='withdrawal',
+            transaction_type="withdrawal",
             amount=-amount,
             balance_after=self.token_balance,
             reference=reference or str(uuid.uuid4())[:12].upper(),
-            description=description or "Token withdrawal"
+            description=description or "Token withdrawal",
         )
         return True
 
 
 class Venture(models.Model):
     """Investment opportunities available to SRT partners"""
+
     STAGE_CHOICES = [
-        ('seed', 'Seed Stage'),
-        ('early', 'Early Stage'),
-        ('growth', 'Growth Stage'),
-        ('expansion', 'Expansion Stage'),
+        ("seed", "Seed Stage"),
+        ("early", "Early Stage"),
+        ("growth", "Growth Stage"),
+        ("expansion", "Expansion Stage"),
     ]
 
     RISK_CHOICES = [
-        ('low', 'Low Risk'),
-        ('moderate', 'Moderate Risk'),
-        ('high', 'High Risk'),
+        ("low", "Low Risk"),
+        ("moderate", "Moderate Risk"),
+        ("high", "High Risk"),
     ]
 
     STATUS_CHOICES = [
-        ('draft', 'Draft'),
-        ('open', 'Open for Investment'),
-        ('funded', 'Fully Funded'),
-        ('closed', 'Closed'),
-        ('completed', 'Completed'),
+        ("draft", "Draft"),
+        ("open", "Open for Investment"),
+        ("funded", "Fully Funded"),
+        ("closed", "Closed"),
+        ("completed", "Completed"),
     ]
 
     # Basic Info
@@ -218,48 +230,44 @@ class Venture(models.Model):
     slug = models.SlugField(unique=True)
     description = models.TextField()
     short_description = models.CharField(max_length=300, blank=True)
-    image = models.ImageField(upload_to='ventures/', blank=True, null=True)
+    image = models.ImageField(upload_to="ventures/", blank=True, null=True)
 
     # Funding Details
     funding_goal = models.DecimalField(
-        max_digits=15,
-        decimal_places=2,
-        help_text="Funding goal in SRT tokens"
+        max_digits=15, decimal_places=2, help_text="Funding goal in SRT tokens"
     )
     minimum_investment = models.DecimalField(
         max_digits=12,
         decimal_places=2,
-        default=Decimal('100.00'),
-        help_text="Minimum SRT tokens per investment"
+        default=Decimal("100.00"),
+        help_text="Minimum SRT tokens per investment",
     )
     maximum_investment = models.DecimalField(
         max_digits=12,
         decimal_places=2,
         blank=True,
         null=True,
-        help_text="Maximum SRT tokens per investment (optional)"
+        help_text="Maximum SRT tokens per investment (optional)",
     )
     amount_raised = models.DecimalField(
-        max_digits=15,
-        decimal_places=2,
-        default=Decimal('0.00')
+        max_digits=15, decimal_places=2, default=Decimal("0.00")
     )
 
     # Investment Terms
     expected_return_rate = models.DecimalField(
-        max_digits=5,
-        decimal_places=2,
-        help_text="Expected annual return percentage"
+        max_digits=5, decimal_places=2, help_text="Expected annual return percentage"
     )
     investment_duration_months = models.PositiveIntegerField(
         help_text="Investment duration in months"
     )
 
     # Classification
-    stage = models.CharField(max_length=20, choices=STAGE_CHOICES, default='seed')
-    risk_level = models.CharField(max_length=20, choices=RISK_CHOICES, default='moderate')
+    stage = models.CharField(max_length=20, choices=STAGE_CHOICES, default="seed")
+    risk_level = models.CharField(
+        max_length=20, choices=RISK_CHOICES, default="moderate"
+    )
     industry = models.CharField(max_length=100)
-    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='draft')
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default="draft")
 
     # Dates
     start_date = models.DateField(null=True, blank=True)
@@ -271,9 +279,9 @@ class Venture(models.Model):
     founder = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.CASCADE,
-        related_name='ventures_created',
+        related_name="ventures_created",
         null=True,
-        blank=True
+        blank=True,
     )
 
     # Featured
@@ -281,7 +289,7 @@ class Venture(models.Model):
     order = models.PositiveIntegerField(default=0)
 
     class Meta:
-        ordering = ['-is_featured', 'order', '-created_at']
+        ordering = ["-is_featured", "order", "-created_at"]
         verbose_name = "Venture"
         verbose_name_plural = "Ventures"
 
@@ -304,7 +312,7 @@ class Venture(models.Model):
 
     @property
     def investor_count(self):
-        return self.investments.filter(status='active').count()
+        return self.investments.filter(status="active").count()
 
     @property
     def days_remaining(self):
@@ -315,7 +323,7 @@ class Venture(models.Model):
 
     def can_invest(self, amount):
         """Check if an investment amount is valid"""
-        if self.status != 'open':
+        if self.status != "open":
             return False, "This venture is not open for investment"
         if amount < self.minimum_investment:
             return False, f"Minimum investment is {self.minimum_investment} SRT"
@@ -328,55 +336,49 @@ class Venture(models.Model):
 
 class VentureInvestment(models.Model):
     """Individual partner investments in projects/ventures"""
+
     STATUS_CHOICES = [
-        ('pending', 'Pending'),
-        ('active', 'Active'),
-        ('matured', 'Matured'),
-        ('withdrawn', 'Withdrawn'),
-        ('cancelled', 'Cancelled'),
+        ("pending", "Pending"),
+        ("active", "Active"),
+        ("matured", "Matured"),
+        ("withdrawn", "Withdrawn"),
+        ("cancelled", "Cancelled"),
     ]
 
     partner = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.CASCADE,
-        related_name='venture_investments'
+        related_name="venture_investments",
     )
     # Keep venture for backward compatibility, but use project going forward
     venture = models.ForeignKey(
         Venture,
         on_delete=models.CASCADE,
-        related_name='investments',
+        related_name="investments",
         null=True,
-        blank=True
+        blank=True,
     )
     # New: Link to Project model
     project = models.ForeignKey(
-        'projects.Project',
+        "projects.Project",
         on_delete=models.CASCADE,
-        related_name='srt_investments',
+        related_name="srt_investments",
         null=True,
-        blank=True
+        blank=True,
     )
     account = models.ForeignKey(
-        PartnerCapitalAccount,
-        on_delete=models.CASCADE,
-        related_name='investments'
+        PartnerCapitalAccount, on_delete=models.CASCADE, related_name="investments"
     )
 
     tokens_invested = models.DecimalField(max_digits=15, decimal_places=2)
     expected_return = models.DecimalField(
-        max_digits=15,
-        decimal_places=2,
-        help_text="Expected return in SRT tokens"
+        max_digits=15, decimal_places=2, help_text="Expected return in SRT tokens"
     )
     actual_return = models.DecimalField(
-        max_digits=15,
-        decimal_places=2,
-        null=True,
-        blank=True
+        max_digits=15, decimal_places=2, null=True, blank=True
     )
 
-    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='pending')
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default="pending")
     investment_date = models.DateTimeField(auto_now_add=True)
     maturity_date = models.DateField(null=True, blank=True)
 
@@ -387,7 +389,7 @@ class VentureInvestment(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
-        ordering = ['-created_at']
+        ordering = ["-created_at"]
         verbose_name = "Venture Investment"
         verbose_name_plural = "Venture Investments"
 
@@ -414,14 +416,18 @@ class VentureInvestment(models.Model):
                 duration_months = target.investment_duration_months or 12
 
             if not self.maturity_date and duration_months:
-                self.maturity_date = timezone.now().date() + relativedelta(months=duration_months)
+                self.maturity_date = timezone.now().date() + relativedelta(
+                    months=duration_months
+                )
 
             # Always recalculate expected_return from current financing terms
             if self.project:
-                self.expected_return = target.calculate_srt_expected_return(self.tokens_invested)
+                self.expected_return = target.calculate_srt_expected_return(
+                    self.tokens_invested
+                )
             else:
-                rate = Decimal(str(target.expected_return_rate)) / Decimal('100')
-                years = Decimal(str(duration_months)) / Decimal('12')
+                rate = Decimal(str(target.expected_return_rate)) / Decimal("100")
+                years = Decimal(str(duration_months)) / Decimal("12")
                 self.expected_return = self.tokens_invested * (1 + rate * years)
 
         super().save(*args, **kwargs)
@@ -434,7 +440,9 @@ class VentureInvestment(models.Model):
     @property
     def return_rate(self):
         if self.tokens_invested > 0 and self.actual_return:
-            return ((self.actual_return - self.tokens_invested) / self.tokens_invested) * 100
+            return (
+                (self.actual_return - self.tokens_invested) / self.tokens_invested
+            ) * 100
         return None
 
     @property
@@ -447,20 +455,19 @@ class VentureInvestment(models.Model):
 
 class SRTTransaction(models.Model):
     """Transaction history for all SRT token movements"""
+
     TRANSACTION_TYPES = [
-        ('purchase', 'Token Purchase'),
-        ('investment', 'Investment'),
-        ('return', 'Investment Return'),
-        ('bonus', 'Bonus'),
-        ('referral', 'Referral Reward'),
-        ('withdrawal', 'Withdrawal'),
-        ('adjustment', 'Manual Adjustment'),
+        ("purchase", "Token Purchase"),
+        ("investment", "Investment"),
+        ("return", "Investment Return"),
+        ("bonus", "Bonus"),
+        ("referral", "Referral Reward"),
+        ("withdrawal", "Withdrawal"),
+        ("adjustment", "Manual Adjustment"),
     ]
 
     account = models.ForeignKey(
-        PartnerCapitalAccount,
-        on_delete=models.CASCADE,
-        related_name='transactions'
+        PartnerCapitalAccount, on_delete=models.CASCADE, related_name="transactions"
     )
     transaction_type = models.CharField(max_length=20, choices=TRANSACTION_TYPES)
     amount = models.DecimalField(max_digits=15, decimal_places=2)
@@ -472,20 +479,17 @@ class SRTTransaction(models.Model):
         on_delete=models.SET_NULL,
         null=True,
         blank=True,
-        related_name='transactions'
+        related_name="transactions",
     )
     project = models.ForeignKey(
-        'projects.Project',
+        "projects.Project",
         on_delete=models.SET_NULL,
         null=True,
         blank=True,
-        related_name='srt_transactions'
+        related_name="srt_transactions",
     )
     token_package = models.ForeignKey(
-        TokenPackage,
-        on_delete=models.SET_NULL,
-        null=True,
-        blank=True
+        TokenPackage, on_delete=models.SET_NULL, null=True, blank=True
     )
 
     reference = models.CharField(max_length=50, unique=True)
@@ -498,7 +502,7 @@ class SRTTransaction(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
-        ordering = ['-created_at']
+        ordering = ["-created_at"]
         verbose_name = "SRT Transaction"
         verbose_name_plural = "SRT Transactions"
 
@@ -514,28 +518,24 @@ class SRTTransaction(models.Model):
 
 class TokenPurchase(models.Model):
     """Track token purchase transactions"""
+
     STATUS_CHOICES = [
-        ('pending', 'Pending'),
-        ('processing', 'Processing'),
-        ('successful', 'Successful'),
-        ('failed', 'Failed'),
+        ("pending", "Pending"),
+        ("processing", "Processing"),
+        ("successful", "Successful"),
+        ("failed", "Failed"),
     ]
 
     partner = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.CASCADE,
-        related_name='token_purchases'
+        related_name="token_purchases",
     )
     account = models.ForeignKey(
-        PartnerCapitalAccount,
-        on_delete=models.CASCADE,
-        related_name='purchases'
+        PartnerCapitalAccount, on_delete=models.CASCADE, related_name="purchases"
     )
     package = models.ForeignKey(
-        TokenPackage,
-        on_delete=models.SET_NULL,
-        null=True,
-        blank=True
+        TokenPackage, on_delete=models.SET_NULL, null=True, blank=True
     )
 
     tokens = models.DecimalField(max_digits=15, decimal_places=2)
@@ -543,14 +543,14 @@ class TokenPurchase(models.Model):
     amount_ngn = models.DecimalField(max_digits=12, decimal_places=2)
     amount_usd = models.DecimalField(max_digits=10, decimal_places=2)
 
-    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='pending')
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default="pending")
     paystack_reference = models.CharField(max_length=100, unique=True)
 
     created_at = models.DateTimeField(auto_now_add=True)
     completed_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:
-        ordering = ['-created_at']
+        ordering = ["-created_at"]
         verbose_name = "Token Purchase"
         verbose_name_plural = "Token Purchases"
 
@@ -563,19 +563,19 @@ class TokenPurchase(models.Model):
 
     def complete_purchase(self):
         """Mark purchase as successful and credit tokens to account"""
-        if self.status == 'successful':
+        if self.status == "successful":
             return False
 
-        self.status = 'successful'
+        self.status = "successful"
         self.completed_at = timezone.now()
         self.save()
 
         # Add tokens to account
         self.account.add_tokens(
             amount=self.total_tokens,
-            transaction_type='purchase',
+            transaction_type="purchase",
             reference=self.paystack_reference,
-            description=f"Token purchase - {self.package.name if self.package else 'Custom'}"
+            description=f"Token purchase - {self.package.name if self.package else 'Custom'}",
         )
         return True
 
@@ -588,21 +588,17 @@ class TokenPurchaseIntent(models.Model):
     table (and the admin) only ever contains successful purchases. Abandoned/
     failed intents are cleaned up by the reconciliation cron.
     """
+
     partner = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.CASCADE,
-        related_name='token_purchase_intents'
+        related_name="token_purchase_intents",
     )
     account = models.ForeignKey(
-        PartnerCapitalAccount,
-        on_delete=models.CASCADE,
-        related_name='purchase_intents'
+        PartnerCapitalAccount, on_delete=models.CASCADE, related_name="purchase_intents"
     )
     package = models.ForeignKey(
-        TokenPackage,
-        on_delete=models.SET_NULL,
-        null=True,
-        blank=True
+        TokenPackage, on_delete=models.SET_NULL, null=True, blank=True
     )
 
     tokens = models.DecimalField(max_digits=15, decimal_places=2)
@@ -614,7 +610,7 @@ class TokenPurchaseIntent(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
-        ordering = ['-created_at']
+        ordering = ["-created_at"]
         verbose_name = "Token Purchase Intent"
         verbose_name_plural = "Token Purchase Intents"
 
@@ -634,7 +630,7 @@ class TokenPurchaseIntent(models.Model):
         ).first()
         if purchase:
             credited = False
-            if purchase.status != 'successful':
+            if purchase.status != "successful":
                 credited = purchase.complete_purchase()
             return purchase, credited
 
@@ -647,7 +643,7 @@ class TokenPurchaseIntent(models.Model):
             amount_ngn=self.amount_ngn,
             amount_usd=self.amount_usd,
             paystack_reference=self.paystack_reference,
-            status='pending',
+            status="pending",
         )
         credited = purchase.complete_purchase()
         return purchase, credited
@@ -655,134 +651,135 @@ class TokenPurchaseIntent(models.Model):
 
 class TokenWithdrawal(models.Model):
     """Track token withdrawal requests"""
+
     STATUS_CHOICES = [
-        ('pending', 'Pending Review'),
-        ('approved', 'Approved'),
-        ('processing', 'Processing'),
-        ('completed', 'Completed'),
-        ('rejected', 'Rejected'),
-        ('cancelled', 'Cancelled'),
+        ("pending", "Pending Review"),
+        ("approved", "Approved"),
+        ("processing", "Processing"),
+        ("completed", "Completed"),
+        ("rejected", "Rejected"),
+        ("cancelled", "Cancelled"),
     ]
 
     # Commercial Banks
     COMMERCIAL_BANKS = [
-        ('access', 'Access Bank'),
-        ('citibank', 'Citibank Nigeria'),
-        ('ecobank', 'Ecobank Nigeria'),
-        ('fidelity', 'Fidelity Bank'),
-        ('first', 'First Bank of Nigeria'),
-        ('fcmb', 'First City Monument Bank (FCMB)'),
-        ('globus', 'Globus Bank'),
-        ('gtbank', 'Guaranty Trust Bank (GTBank)'),
-        ('heritage', 'Heritage Bank'),
-        ('keystone', 'Keystone Bank'),
-        ('optimus', 'Optimus Bank'),
-        ('polaris', 'Polaris Bank'),
-        ('providus', 'Providus Bank'),
-        ('stanbic', 'Stanbic IBTC Bank'),
-        ('standard_chartered', 'Standard Chartered Bank'),
-        ('sterling', 'Sterling Bank'),
-        ('suntrust', 'SunTrust Bank'),
-        ('titan', 'Titan Trust Bank'),
-        ('union', 'Union Bank of Nigeria'),
-        ('uba', 'United Bank for Africa (UBA)'),
-        ('unity', 'Unity Bank'),
-        ('wema', 'Wema Bank'),
-        ('zenith', 'Zenith Bank'),
+        ("access", "Access Bank"),
+        ("citibank", "Citibank Nigeria"),
+        ("ecobank", "Ecobank Nigeria"),
+        ("fidelity", "Fidelity Bank"),
+        ("first", "First Bank of Nigeria"),
+        ("fcmb", "First City Monument Bank (FCMB)"),
+        ("globus", "Globus Bank"),
+        ("gtbank", "Guaranty Trust Bank (GTBank)"),
+        ("heritage", "Heritage Bank"),
+        ("keystone", "Keystone Bank"),
+        ("optimus", "Optimus Bank"),
+        ("polaris", "Polaris Bank"),
+        ("providus", "Providus Bank"),
+        ("stanbic", "Stanbic IBTC Bank"),
+        ("standard_chartered", "Standard Chartered Bank"),
+        ("sterling", "Sterling Bank"),
+        ("suntrust", "SunTrust Bank"),
+        ("titan", "Titan Trust Bank"),
+        ("union", "Union Bank of Nigeria"),
+        ("uba", "United Bank for Africa (UBA)"),
+        ("unity", "Unity Bank"),
+        ("wema", "Wema Bank"),
+        ("zenith", "Zenith Bank"),
     ]
 
     # Non-Interest (Islamic) Banks
     NON_INTEREST_BANKS = [
-        ('jaiz', 'Jaiz Bank'),
-        ('taj', 'TAJ Bank'),
-        ('lotus', 'Lotus Bank'),
+        ("jaiz", "Jaiz Bank"),
+        ("taj", "TAJ Bank"),
+        ("lotus", "Lotus Bank"),
     ]
 
     # Payment Service Banks (PSBs)
     PAYMENT_SERVICE_BANKS = [
-        ('9psb', '9 Payment Service Bank (9PSB)'),
-        ('hope_psb', 'Hope PSB'),
-        ('kuda', 'Kuda Bank'),
-        ('money_master', 'Money Master PSB'),
-        ('moniepoint', 'Moniepoint MFB'),
-        ('opay', 'OPay Digital Services'),
-        ('palmpay', 'PalmPay'),
-        ('paga', 'Paga'),
+        ("9psb", "9 Payment Service Bank (9PSB)"),
+        ("hope_psb", "Hope PSB"),
+        ("kuda", "Kuda Bank"),
+        ("money_master", "Money Master PSB"),
+        ("moniepoint", "Moniepoint MFB"),
+        ("opay", "OPay Digital Services"),
+        ("palmpay", "PalmPay"),
+        ("paga", "Paga"),
     ]
 
     # Microfinance Banks (MFBs)
     MICROFINANCE_BANKS = [
-        ('ab_mfb', 'AB Microfinance Bank'),
-        ('accion_mfb', 'Accion Microfinance Bank'),
-        ('addosser_mfb', 'ADDOSSER Microfinance Bank'),
-        ('aella_mfb', 'Aella Microfinance Bank'),
-        ('alat_mfb', 'ALAT by Wema'),
-        ('balogun_gambari_mfb', 'Balogun Gambari Microfinance Bank'),
-        ('bowen_mfb', 'Bowen Microfinance Bank'),
-        ('branch_mfb', 'Branch International'),
-        ('brightway_mfb', 'Brightway Microfinance Bank'),
-        ('carbon', 'Carbon (Paylater)'),
-        ('cellulant_mfb', 'Cellulant'),
-        ('chipper_cash', 'Chipper Cash'),
-        ('corestep_mfb', 'Corestep Microfinance Bank'),
-        ('covenant_mfb', 'Covenant Microfinance Bank'),
-        ('eyowo', 'Eyowo'),
-        ('fairmoney', 'FairMoney Microfinance Bank'),
-        ('fbn_quest_mfb', 'FBNQuest Microfinance Bank'),
-        ('finca_mfb', 'FINCA Microfinance Bank'),
-        ('firmus_mfb', 'Firmus Microfinance Bank'),
-        ('first_royal_mfb', 'First Royal Microfinance Bank'),
-        ('flutterwave', 'Flutterwave'),
-        ('fsdh_mfb', 'FSDH Merchant Bank'),
-        ('gomoney', 'GoMoney'),
-        ('grassroots_mfb', 'Grassroots Microfinance Bank'),
-        ('grooming_mfb', 'Grooming Microfinance Bank'),
-        ('hackman_mfb', 'Hackman Microfinance Bank'),
-        ('hasal_mfb', 'Hasal Microfinance Bank'),
-        ('ibile_mfb', 'IBILE Microfinance Bank'),
-        ('infinity_mfb', 'Infinity Microfinance Bank'),
-        ('kredi_mfb', 'Kredi Microfinance Bank'),
-        ('lapo_mfb', 'LAPO Microfinance Bank'),
-        ('mainstreet_mfb', 'Mainstreet Microfinance Bank'),
-        ('mint_mfb', 'Mint Finex MFB'),
-        ('mutual_trust_mfb', 'Mutual Trust Microfinance Bank'),
-        ('navy_mfb', 'Navy Microfinance Bank'),
-        ('npf_mfb', 'NPF Microfinance Bank'),
-        ('parallex_mfb', 'Parallex Bank'),
-        ('peace_mfb', 'Peace Microfinance Bank'),
-        ('petra_mfb', 'Petra Microfinance Bank'),
-        ('piggyvest', 'PiggyVest'),
-        ('quickteller', 'Quickteller (Interswitch)'),
-        ('rand_mfb', 'Rand Merchant Bank'),
-        ('regent_mfb', 'Regent Microfinance Bank'),
-        ('renmoney', 'Renmoney Microfinance Bank'),
-        ('rubies_mfb', 'Rubies Microfinance Bank'),
-        ('safe_haven_mfb', 'Safe Haven Microfinance Bank'),
-        ('sparkle_mfb', 'Sparkle Microfinance Bank'),
-        ('tcf_mfb', 'TCF Microfinance Bank'),
-        ('trident_mfb', 'Trident Microfinance Bank'),
-        ('unical_mfb', 'Unical Microfinance Bank'),
-        ('unilag_mfb', 'Unilag Microfinance Bank'),
-        ('vfd_mfb', 'VFD Microfinance Bank'),
-        ('zedvance_mfb', 'Zedvance'),
+        ("ab_mfb", "AB Microfinance Bank"),
+        ("accion_mfb", "Accion Microfinance Bank"),
+        ("addosser_mfb", "ADDOSSER Microfinance Bank"),
+        ("aella_mfb", "Aella Microfinance Bank"),
+        ("alat_mfb", "ALAT by Wema"),
+        ("balogun_gambari_mfb", "Balogun Gambari Microfinance Bank"),
+        ("bowen_mfb", "Bowen Microfinance Bank"),
+        ("branch_mfb", "Branch International"),
+        ("brightway_mfb", "Brightway Microfinance Bank"),
+        ("carbon", "Carbon (Paylater)"),
+        ("cellulant_mfb", "Cellulant"),
+        ("chipper_cash", "Chipper Cash"),
+        ("corestep_mfb", "Corestep Microfinance Bank"),
+        ("covenant_mfb", "Covenant Microfinance Bank"),
+        ("eyowo", "Eyowo"),
+        ("fairmoney", "FairMoney Microfinance Bank"),
+        ("fbn_quest_mfb", "FBNQuest Microfinance Bank"),
+        ("finca_mfb", "FINCA Microfinance Bank"),
+        ("firmus_mfb", "Firmus Microfinance Bank"),
+        ("first_royal_mfb", "First Royal Microfinance Bank"),
+        ("flutterwave", "Flutterwave"),
+        ("fsdh_mfb", "FSDH Merchant Bank"),
+        ("gomoney", "GoMoney"),
+        ("grassroots_mfb", "Grassroots Microfinance Bank"),
+        ("grooming_mfb", "Grooming Microfinance Bank"),
+        ("hackman_mfb", "Hackman Microfinance Bank"),
+        ("hasal_mfb", "Hasal Microfinance Bank"),
+        ("ibile_mfb", "IBILE Microfinance Bank"),
+        ("infinity_mfb", "Infinity Microfinance Bank"),
+        ("kredi_mfb", "Kredi Microfinance Bank"),
+        ("lapo_mfb", "LAPO Microfinance Bank"),
+        ("mainstreet_mfb", "Mainstreet Microfinance Bank"),
+        ("mint_mfb", "Mint Finex MFB"),
+        ("mutual_trust_mfb", "Mutual Trust Microfinance Bank"),
+        ("navy_mfb", "Navy Microfinance Bank"),
+        ("npf_mfb", "NPF Microfinance Bank"),
+        ("parallex_mfb", "Parallex Bank"),
+        ("peace_mfb", "Peace Microfinance Bank"),
+        ("petra_mfb", "Petra Microfinance Bank"),
+        ("piggyvest", "PiggyVest"),
+        ("quickteller", "Quickteller (Interswitch)"),
+        ("rand_mfb", "Rand Merchant Bank"),
+        ("regent_mfb", "Regent Microfinance Bank"),
+        ("renmoney", "Renmoney Microfinance Bank"),
+        ("rubies_mfb", "Rubies Microfinance Bank"),
+        ("safe_haven_mfb", "Safe Haven Microfinance Bank"),
+        ("sparkle_mfb", "Sparkle Microfinance Bank"),
+        ("tcf_mfb", "TCF Microfinance Bank"),
+        ("trident_mfb", "Trident Microfinance Bank"),
+        ("unical_mfb", "Unical Microfinance Bank"),
+        ("unilag_mfb", "Unilag Microfinance Bank"),
+        ("vfd_mfb", "VFD Microfinance Bank"),
+        ("zedvance_mfb", "Zedvance"),
     ]
 
     # Flat list of all bank choices for model validation
     ALL_BANK_CHOICES = (
-        COMMERCIAL_BANKS +
-        NON_INTEREST_BANKS +
-        PAYMENT_SERVICE_BANKS +
-        MICROFINANCE_BANKS +
-        [('other', 'Other (Please specify in notes)')]
+        COMMERCIAL_BANKS
+        + NON_INTEREST_BANKS
+        + PAYMENT_SERVICE_BANKS
+        + MICROFINANCE_BANKS
+        + [("other", "Other (Please specify in notes)")]
     )
 
     # Grouped choices for forms (with optgroups)
     BANK_CHOICES_GROUPED = [
-        ('Commercial Banks', COMMERCIAL_BANKS),
-        ('Non-Interest (Islamic) Banks', NON_INTEREST_BANKS),
-        ('Payment Service Banks (PSBs)', PAYMENT_SERVICE_BANKS),
-        ('Microfinance Banks', MICROFINANCE_BANKS),
-        ('Other', [('other', 'Other (Please specify in notes)')]),
+        ("Commercial Banks", COMMERCIAL_BANKS),
+        ("Non-Interest (Islamic) Banks", NON_INTEREST_BANKS),
+        ("Payment Service Banks (PSBs)", PAYMENT_SERVICE_BANKS),
+        ("Microfinance Banks", MICROFINANCE_BANKS),
+        ("Other", [("other", "Other (Please specify in notes)")]),
     ]
 
     # Combined flat choices for the model field
@@ -791,30 +788,26 @@ class TokenWithdrawal(models.Model):
     partner = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.CASCADE,
-        related_name='token_withdrawals'
+        related_name="token_withdrawals",
     )
     account = models.ForeignKey(
-        PartnerCapitalAccount,
-        on_delete=models.CASCADE,
-        related_name='withdrawals'
+        PartnerCapitalAccount, on_delete=models.CASCADE, related_name="withdrawals"
     )
 
     tokens = models.DecimalField(
         max_digits=15,
         decimal_places=2,
-        validators=[MinValueValidator(Decimal('100.00'))],
-        help_text="Minimum withdrawal: 100 SRT"
+        validators=[MinValueValidator(Decimal("100.00"))],
+        help_text="Minimum withdrawal: 100 SRT",
     )
     amount_ngn = models.DecimalField(
-        max_digits=12,
-        decimal_places=2,
-        help_text="Amount in NGN to be paid"
+        max_digits=12, decimal_places=2, help_text="Amount in NGN to be paid"
     )
     fee = models.DecimalField(
         max_digits=12,
         decimal_places=2,
-        default=Decimal('0.00'),
-        help_text="Withdrawal fee in NGN"
+        default=Decimal("0.00"),
+        help_text="Withdrawal fee in NGN",
     )
 
     # Bank details
@@ -822,7 +815,7 @@ class TokenWithdrawal(models.Model):
     account_number = models.CharField(max_length=20)
     account_name = models.CharField(max_length=200)
 
-    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='pending')
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default="pending")
     reference = models.CharField(max_length=50, unique=True)
 
     # Processing details
@@ -832,7 +825,7 @@ class TokenWithdrawal(models.Model):
         on_delete=models.SET_NULL,
         null=True,
         blank=True,
-        related_name='processed_withdrawals'
+        related_name="processed_withdrawals",
     )
     payment_reference = models.CharField(max_length=100, blank=True, null=True)
 
@@ -841,7 +834,7 @@ class TokenWithdrawal(models.Model):
     completed_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:
-        ordering = ['-created_at']
+        ordering = ["-created_at"]
         verbose_name = "Token Withdrawal"
         verbose_name_plural = "Token Withdrawals"
 
@@ -853,23 +846,23 @@ class TokenWithdrawal(models.Model):
             self.reference = f"WDR-{uuid.uuid4().hex[:10].upper()}"
 
         # Calculate gross amount, fee, and net amount
-        srt_to_ngn_rate = Decimal('2000')
-        fee_percentage = Decimal('0.04')
+        srt_to_ngn_rate = Decimal("2000")
+        fee_percentage = Decimal("0.04")
 
         gross_amount = self.tokens * srt_to_ngn_rate
         calculated_fee = gross_amount * fee_percentage
 
         self.fee = calculated_fee
         self.amount_ngn = gross_amount - calculated_fee
-        
+
         super().save(*args, **kwargs)
 
     def approve(self, admin_user):
         """Approve the withdrawal request"""
-        if self.status != 'pending':
+        if self.status != "pending":
             return False
 
-        self.status = 'approved'
+        self.status = "approved"
         self.processed_by = admin_user
         self.processed_at = timezone.now()
         self.save()
@@ -878,28 +871,28 @@ class TokenWithdrawal(models.Model):
         self.account.withdraw_tokens(
             amount=self.tokens,
             reference=self.reference,
-            description=f"Withdrawal to {self.get_bank_name_display()} - {self.account_number}"
+            description=f"Withdrawal to {self.get_bank_name_display()} - {self.account_number}",
         )
         return True
 
     def complete(self, payment_ref=None):
         """Mark withdrawal as completed"""
-        if self.status not in ['approved', 'processing']:
+        if self.status not in ["approved", "processing"]:
             return False
 
-        self.status = 'completed'
+        self.status = "completed"
         self.completed_at = timezone.now()
         if payment_ref:
             self.payment_reference = payment_ref
         self.save()
         return True
 
-    def reject(self, admin_user, reason=''):
+    def reject(self, admin_user, reason=""):
         """Reject the withdrawal request"""
-        if self.status != 'pending':
+        if self.status != "pending":
             return False
 
-        self.status = 'rejected'
+        self.status = "rejected"
         self.processed_by = admin_user
         self.processed_at = timezone.now()
         self.admin_notes = reason
@@ -908,61 +901,62 @@ class TokenWithdrawal(models.Model):
 
     def cancel(self):
         """Cancel the withdrawal request (by user)"""
-        if self.status != 'pending':
+        if self.status != "pending":
             return False
 
-        self.status = 'cancelled'
+        self.status = "cancelled"
         self.save()
         return True
 
 
 class VentureTokenWithdrawal(models.Model):
     """Track SRT token withdrawal requests by venture founders"""
+
     STATUS_CHOICES = [
-        ('pending', 'Pending Review'),
-        ('approved', 'Approved'),
-        ('processing', 'Processing'),
-        ('completed', 'Completed'),
-        ('rejected', 'Rejected'),
-        ('cancelled', 'Cancelled'),
+        ("pending", "Pending Review"),
+        ("approved", "Approved"),
+        ("processing", "Processing"),
+        ("completed", "Completed"),
+        ("rejected", "Rejected"),
+        ("cancelled", "Cancelled"),
     ]
 
     project = models.ForeignKey(
-        'projects.Project',
-        on_delete=models.CASCADE,
-        related_name='srt_withdrawals'
+        "projects.Project", on_delete=models.CASCADE, related_name="srt_withdrawals"
     )
     founder = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.CASCADE,
-        related_name='venture_srt_withdrawals'
+        related_name="venture_srt_withdrawals",
     )
 
     tokens = models.DecimalField(
         max_digits=15,
         decimal_places=2,
-        validators=[MinValueValidator(Decimal('100.00'))],
-        help_text="Minimum withdrawal: 100 SRT"
+        validators=[MinValueValidator(Decimal("100.00"))],
+        help_text="Minimum withdrawal: 100 SRT",
     )
     amount_ngn = models.DecimalField(
         max_digits=12,
         decimal_places=2,
-        default=Decimal('0.00'),
-        help_text="Net amount in NGN after fee"
+        default=Decimal("0.00"),
+        help_text="Net amount in NGN after fee",
     )
     fee = models.DecimalField(
         max_digits=12,
         decimal_places=2,
-        default=Decimal('0.00'),
-        help_text="Withdrawal fee in NGN (4%)"
+        default=Decimal("0.00"),
+        help_text="Withdrawal fee in NGN (4%)",
     )
 
     # Bank details — reuse the same bank list as TokenWithdrawal
-    bank_name = models.CharField(max_length=50, choices=TokenWithdrawal.ALL_BANK_CHOICES)
+    bank_name = models.CharField(
+        max_length=50, choices=TokenWithdrawal.ALL_BANK_CHOICES
+    )
     account_number = models.CharField(max_length=20)
     account_name = models.CharField(max_length=200)
 
-    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='pending')
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default="pending")
     reference = models.CharField(max_length=50, unique=True)
 
     admin_notes = models.TextField(blank=True)
@@ -971,7 +965,7 @@ class VentureTokenWithdrawal(models.Model):
         on_delete=models.SET_NULL,
         null=True,
         blank=True,
-        related_name='processed_venture_withdrawals'
+        related_name="processed_venture_withdrawals",
     )
     payment_reference = models.CharField(max_length=100, blank=True)
 
@@ -980,7 +974,7 @@ class VentureTokenWithdrawal(models.Model):
     completed_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:
-        ordering = ['-created_at']
+        ordering = ["-created_at"]
         verbose_name = "Venture Token Withdrawal"
         verbose_name_plural = "Venture Token Withdrawals"
 
@@ -991,8 +985,8 @@ class VentureTokenWithdrawal(models.Model):
         if not self.reference:
             self.reference = f"WVR-{uuid.uuid4().hex[:10].upper()}"
 
-        srt_to_ngn_rate = Decimal('2000')
-        fee_percentage = Decimal('0.04')
+        srt_to_ngn_rate = Decimal("2000")
+        fee_percentage = Decimal("0.04")
         gross_amount = self.tokens * srt_to_ngn_rate
         self.fee = gross_amount * fee_percentage
         self.amount_ngn = gross_amount - self.fee
@@ -1003,41 +997,40 @@ class VentureTokenWithdrawal(models.Model):
     def get_available_tokens(cls, project):
         """project.srt_amount_raised minus tokens in pending/approved/processing withdrawals"""
         from django.db.models import Sum as DbSum
+
         locked = cls.objects.filter(
-            project=project,
-            status__in=['pending', 'approved', 'processing']
-        ).aggregate(total=DbSum('tokens'))['total'] or Decimal('0')
-        return max(Decimal('0'), project.srt_amount_raised - locked)
+            project=project, status__in=["pending", "approved", "processing"]
+        ).aggregate(total=DbSum("tokens"))["total"] or Decimal("0")
+        return max(Decimal("0"), project.srt_amount_raised - locked)
 
     def approve(self, admin_user):
-        if self.status != 'pending':
+        if self.status != "pending":
             return False
-        self.status = 'approved'
+        self.status = "approved"
         self.processed_by = admin_user
         self.processed_at = timezone.now()
         self.save()
         return True
 
     def complete(self, payment_ref=None):
-        if self.status not in ['approved', 'processing']:
+        if self.status not in ["approved", "processing"]:
             return False
-        self.status = 'completed'
+        self.status = "completed"
         self.completed_at = timezone.now()
         if payment_ref:
             self.payment_reference = payment_ref
         self.save()
         # Deduct from project.srt_amount_raised for bookkeeping
         self.project.srt_amount_raised = max(
-            Decimal('0'),
-            self.project.srt_amount_raised - self.tokens
+            Decimal("0"), self.project.srt_amount_raised - self.tokens
         )
-        self.project.save(update_fields=['srt_amount_raised'])
+        self.project.save(update_fields=["srt_amount_raised"])
         return True
 
-    def reject(self, admin_user, reason=''):
-        if self.status != 'pending':
+    def reject(self, admin_user, reason=""):
+        if self.status != "pending":
             return False
-        self.status = 'rejected'
+        self.status = "rejected"
         self.processed_by = admin_user
         self.processed_at = timezone.now()
         self.admin_notes = reason
@@ -1045,8 +1038,8 @@ class VentureTokenWithdrawal(models.Model):
         return True
 
     def cancel(self):
-        if self.status != 'pending':
+        if self.status != "pending":
             return False
-        self.status = 'cancelled'
+        self.status = "cancelled"
         self.save()
         return True

@@ -2,11 +2,20 @@
 Unified email template system for StartUpRipple.
 Provides consistent, beautiful email templates across the platform.
 """
+
 from django.conf import settings
 
 
-def get_base_email_template(title, subtitle, content, button_text=None, button_url=None,
-                             footer_text=None, header_color="#26af59", icon="&#128274;"):
+def get_base_email_template(
+    title,
+    subtitle,
+    content,
+    button_text=None,
+    button_url=None,
+    footer_text=None,
+    header_color="#26af59",
+    icon="&#128274;",
+):
     """
     Generate a beautiful, responsive HTML email template.
 
@@ -28,7 +37,7 @@ def get_base_email_template(title, subtitle, content, button_text=None, button_u
 
     button_html = ""
     if button_text and button_url:
-        button_html = f'''
+        button_html = f"""
         <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%">
             <tr>
                 <td style="text-align: center; padding: 10px 0 30px 0;">
@@ -39,11 +48,11 @@ def get_base_email_template(title, subtitle, content, button_text=None, button_u
                 </td>
             </tr>
         </table>
-        '''
+        """
 
     footer_message = footer_text or "This is an automated message from StartUpRipple."
 
-    return f'''<!DOCTYPE html>
+    return f"""<!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
@@ -137,7 +146,7 @@ def get_base_email_template(title, subtitle, content, button_text=None, button_u
         </tr>
     </table>
 </body>
-</html>'''
+</html>"""
 
 
 def get_info_box(title, rows, color="#26af59"):
@@ -154,13 +163,13 @@ def get_info_box(title, rows, color="#26af59"):
     """
     rows_html = ""
     for label, value in rows:
-        rows_html += f'''
+        rows_html += f"""
         <tr>
             <td style="padding: 10px 0; border-bottom: 1px solid #e2e8f0; color: #718096; font-size: 14px;">{label}</td>
             <td style="padding: 10px 0; border-bottom: 1px solid #e2e8f0; color: #1a1a2e; font-weight: 600; font-size: 14px; text-align: right;">{value}</td>
-        </tr>'''
+        </tr>"""
 
-    return f'''
+    return f"""
     <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%" style="background-color: #f7fafc; border-radius: 8px; border-left: 4px solid {color}; margin: 20px 0;">
         <tr>
             <td style="padding: 20px;">
@@ -170,12 +179,12 @@ def get_info_box(title, rows, color="#26af59"):
                 </table>
             </td>
         </tr>
-    </table>'''
+    </table>"""
 
 
 def get_warning_box(message):
     """Generate a warning/info box."""
-    return f'''
+    return f"""
     <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%" style="background-color: #fff8e6; border-radius: 8px; border-left: 4px solid #f6ad55; margin: 20px 0;">
         <tr>
             <td style="padding: 15px 20px;">
@@ -184,12 +193,12 @@ def get_warning_box(message):
                 </p>
             </td>
         </tr>
-    </table>'''
+    </table>"""
 
 
 def get_success_box(message):
     """Generate a success box."""
-    return f'''
+    return f"""
     <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%" style="background-color: #d1fae5; border-radius: 8px; border-left: 4px solid #059669; margin: 20px 0;">
         <tr>
             <td style="padding: 15px 20px;">
@@ -198,12 +207,12 @@ def get_success_box(message):
                 </p>
             </td>
         </tr>
-    </table>'''
+    </table>"""
 
 
 def get_highlight_box(label, value, color="#26af59"):
     """Generate a highlighted amount/value box."""
-    return f'''
+    return f"""
     <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%" style="background-color: {color}; border-radius: 12px; margin: 20px 0;">
         <tr>
             <td style="padding: 25px; text-align: center;">
@@ -211,12 +220,12 @@ def get_highlight_box(label, value, color="#26af59"):
                 <p style="margin: 0; font-size: 32px; font-weight: 700; color: #ffffff;">{value}</p>
             </td>
         </tr>
-    </table>'''
+    </table>"""
 
 
 def get_link_box(url):
     """Generate a copyable link box."""
-    return f'''
+    return f"""
     <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%" style="background-color: #f7fafc; border-radius: 6px; border: 1px solid #e2e8f0; margin: 15px 0;">
         <tr>
             <td style="padding: 12px 15px;">
@@ -225,12 +234,12 @@ def get_link_box(url):
                 </p>
             </td>
         </tr>
-    </table>'''
+    </table>"""
 
 
 def get_account_box(label, value):
     """Generate an account info box."""
-    return f'''
+    return f"""
     <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%" style="background-color: #f7fafc; border-radius: 8px; margin: 20px 0;">
         <tr>
             <td style="padding: 20px;">
@@ -242,29 +251,29 @@ def get_account_box(label, value):
                 </p>
             </td>
         </tr>
-    </table>'''
+    </table>"""
 
 
 # Email Icons (Unicode entities)
 ICONS = {
-    'lock': '&#128274;',
-    'email': '&#9993;',
-    'check': '&#9989;',
-    'wave': '&#128075;',
-    'rocket': '&#128640;',
-    'money': '&#128176;',
-    'gift': '&#127873;',
-    'star': '&#11088;',
-    'bell': '&#128276;',
-    'warning': '&#9888;',
-    'success': '&#9989;',
-    'celebrate': '&#127881;',
-    'key': '&#128273;',
-    'shield': '&#128737;',
-    'heart': '&#10084;',
-    'thumbs_up': '&#128077;',
-    'document': '&#128196;',
-    'calendar': '&#128197;',
-    'clock': '&#128336;',
-    'bank': '&#127974;',
+    "lock": "&#128274;",
+    "email": "&#9993;",
+    "check": "&#9989;",
+    "wave": "&#128075;",
+    "rocket": "&#128640;",
+    "money": "&#128176;",
+    "gift": "&#127873;",
+    "star": "&#11088;",
+    "bell": "&#128276;",
+    "warning": "&#9888;",
+    "success": "&#9989;",
+    "celebrate": "&#127881;",
+    "key": "&#128273;",
+    "shield": "&#128737;",
+    "heart": "&#10084;",
+    "thumbs_up": "&#128077;",
+    "document": "&#128196;",
+    "calendar": "&#128197;",
+    "clock": "&#128336;",
+    "bank": "&#127974;",
 }

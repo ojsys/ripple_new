@@ -14,11 +14,18 @@ def enforce_csrf(view):
 
     @wraps(view)
     def wrapped(request, *args, **kwargs):
-        if request.method not in ('GET', 'HEAD', 'OPTIONS', 'TRACE'):
-            django_request = getattr(request, '_request', request)
+        if request.method not in ("GET", "HEAD", "OPTIONS", "TRACE"):
+            django_request = getattr(request, "_request", request)
             check.process_request(django_request)
             reason = check.process_view(django_request, None, (), {})
             if reason is not None:
-                return Response({'detail': 'Your session expired. Refresh the page and try again.', 'code': 'csrf'}, status=403)
+                return Response(
+                    {
+                        "detail": "Your session expired. Refresh the page and try again.",
+                        "code": "csrf",
+                    },
+                    status=403,
+                )
         return view(request, *args, **kwargs)
+
     return wrapped

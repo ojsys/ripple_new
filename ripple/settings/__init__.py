@@ -12,15 +12,17 @@ Usage:
 Alternatively, you can specify the full settings module:
     DJANGO_SETTINGS_MODULE=ripple.settings.development
 """
+
 import os
+
 from decouple import config
 
 # Get environment from env variable, default to 'development'
-ENVIRONMENT = config('DJANGO_ENV', default='development')
+ENVIRONMENT = config("DJANGO_ENV", default="development")
 
-if ENVIRONMENT == 'production':
+if ENVIRONMENT == "production":
     from .production import *
-elif ENVIRONMENT == 'staging':
+elif ENVIRONMENT == "staging":
     from .staging import *
 else:
     from .development import *

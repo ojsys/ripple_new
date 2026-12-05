@@ -29,46 +29,52 @@ from apps.srt.views import finalize_successful_purchase
 
 
 class Command(BaseCommand):
-    help = 'Verify pending SRT purchase intents against Paystack and credit the successful ones.'
+    help = "Verify pending SRT purchase intents against Paystack and credit the successful ones."
 
     def add_arguments(self, parser):
         parser.add_argument(
-            '--dry-run',
-            action='store_true',
-            help='Show what would happen without changing anything.',
+            "--dry-run",
+            action="store_true",
+            help="Show what would happen without changing anything.",
         )
         parser.add_argument(
-            '--lookback-hours',
+            "--lookback-hours",
             type=int,
             default=72,
-            help='Only check intents created within this many hours (default: 72).',
+            help="Only check intents created within this many hours (default: 72).",
         )
         parser.add_argument(
-            '--stale-minutes',
+            "--stale-minutes",
             type=int,
             default=30,
-            help='Delete intents Paystack reports as failed/abandoned only once they '
-                 'are older than this many minutes (default: 30).',
+            help="Delete intents Paystack reports as failed/abandoned only once they "
+            "are older than this many minutes (default: 30).",
         )
 
     def handle(self, *args, **options):
-        dry_run = options['dry_run']
-        lookback_hours = options['lookback_hours']
-        stale_minutes = options['stale_minutes']
+        dry_run = options["dry_run"]
+        lookback_hours = options["lookback_hours"]
+        stale_minutes = options["stale_minutes"]
 
         now = timezone.now()
         cutoff = now - timedelta(hours=lookback_hours)
         stale_before = now - timedelta(minutes=stale_minutes)
 
-        intents = TokenPurchaseIntent.objects.filter(
-            created_at__gte=cutoff,
-        ).select_related('partner', 'account', 'package').order_by('created_at')
+        intents = (
+            TokenPurchaseIntent.objects.filter(
+                created_at__gte=cutoff,
+            )
+            .select_related("partner", "account", "package")
+            .order_by("created_at")
+        )
 
         if not intents.exists():
-            self.stdout.write(self.style.SUCCESS('No pending intents to reconcile.'))
+            self.stdout.write(self.style.SUCCESS("No pending intents to reconcile."))
             return
 
-        self.stdout.write(f'Checking {intents.count()} pending intent(s) against Paystack...')
+        self.stdout.write(
+            f"Checking {intents.count()} pending intent(s) against Paystack..."
+        )
 
         credited = deleted = skipped = errors = 0
 
@@ -77,14 +83,16 @@ class Command(BaseCommand):
             paystack_status, error = verify_transaction(ref)
             if error:
                 errors += 1
-                self.stdout.write(self.style.ERROR(f'  {ref}: verify request failed — {error}'))
+                self.stdout.write(
+                    self.style.ERROR(f"  {ref}: verify request failed — {error}")
+                )
                 continue
 
-            if paystack_status == 'success':
+            if paystack_status == "success":
                 if dry_run:
                     self.stdout.write(
-                        f'  [DRY RUN] {ref}: would credit {intent.total_tokens} SRT '
-                        f'to {intent.partner.email}'
+                        f"  [DRY RUN] {ref}: would credit {intent.total_tokens} SRT "
+                        f"to {intent.partner.email}"
                     )
                     credited += 1
                     continue
@@ -92,16 +100,20 @@ class Command(BaseCommand):
                     _, was_credited = finalize_successful_purchase(ref)
                     if was_credited:
                         credited += 1
-                        self.stdout.write(self.style.SUCCESS(
-                            f'  {ref}: credited {intent.total_tokens} SRT to {intent.partner.email}'
-                        ))
+                        self.stdout.write(
+                            self.style.SUCCESS(
+                                f"  {ref}: credited {intent.total_tokens} SRT to {intent.partner.email}"
+                            )
+                        )
                     else:
                         skipped += 1
                 except Exception as exc:
                     errors += 1
-                    self.stdout.write(self.style.ERROR(f'  {ref}: credit failed — {exc}'))
+                    self.stdout.write(
+                        self.style.ERROR(f"  {ref}: credit failed — {exc}")
+                    )
 
-            elif paystack_status in ('failed', 'abandoned', 'reversed', 'not_found'):
+            elif paystack_status in ("failed", "abandoned", "reversed", "not_found"):
                 # Give the buyer a grace window before writing it off.
                 if intent.created_at > stale_before:
                     skipped += 1
@@ -110,20 +122,26 @@ class Command(BaseCommand):
                     )
                     continue
                 if dry_run:
-                    self.stdout.write(f'  [DRY RUN] {ref}: would delete (Paystack "{paystack_status}")')
+                    self.stdout.write(
+                        f'  [DRY RUN] {ref}: would delete (Paystack "{paystack_status}")'
+                    )
                     deleted += 1
                     continue
                 intent.delete()
                 deleted += 1
-                self.stdout.write(self.style.WARNING(f'  {ref}: deleted (Paystack "{paystack_status}")'))
+                self.stdout.write(
+                    self.style.WARNING(
+                        f'  {ref}: deleted (Paystack "{paystack_status}")'
+                    )
+                )
 
             else:
                 # ongoing / pending on Paystack's side too — check again next run
                 skipped += 1
 
         summary = (
-            f'\nDone. Credited: {credited}, Deleted: {deleted}, '
-            f'Left pending: {skipped}, Errors: {errors}.'
+            f"\nDone. Credited: {credited}, Deleted: {deleted}, "
+            f"Left pending: {skipped}, Errors: {errors}."
         )
         style = self.style.SUCCESS if not errors else self.style.WARNING
         self.stdout.write(style(summary))

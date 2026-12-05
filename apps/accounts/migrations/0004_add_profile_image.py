@@ -6,13 +6,18 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('accounts', '0003_customuser_is_srt_partner_and_more'),
+        ("accounts", "0003_customuser_is_srt_partner_and_more"),
     ]
 
     operations = [
         migrations.AddField(
-            model_name='customuser',
-            name='profile_image',
-            field=models.ImageField(blank=True, help_text='User profile photo', null=True, upload_to='profile_images/'),
+            model_name="customuser",
+            name="profile_image",
+            field=models.ImageField(
+                blank=True,
+                help_text="User profile photo",
+                null=True,
+                upload_to="profile_images/",
+            ),
         ),
     ]

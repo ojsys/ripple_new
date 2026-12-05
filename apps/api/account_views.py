@@ -1,4 +1,5 @@
 """Account settings: personal details, role profile, photo, password and email verification."""
+
 from django import forms
 from django.contrib.auth import update_session_auth_hash
 from django.contrib.auth.forms import PasswordChangeForm
@@ -12,22 +13,30 @@ from apps.accounts.forms import EditProfileForm, FounderProfileForm, InvestorPro
 from apps.accounts.models import FounderProfile, InvestorProfile
 from apps.accounts.services import send_verification_email
 
-from .serializers import media_url
 from .auth_views import form_error
+from .serializers import media_url
 
-ROLE_FORMS = {'founder': (FounderProfile, FounderProfileForm), 'investor': (InvestorProfile, InvestorProfileForm)}
-FILE_FIELDS = ('image', 'cv')
+ROLE_FORMS = {
+    "founder": (FounderProfile, FounderProfileForm),
+    "investor": (InvestorProfile, InvestorProfileForm),
+}
+FILE_FIELDS = ("image", "cv")
 
 
 class AvatarForm(forms.Form):
     profile_image = forms.ImageField()
 
     def clean_profile_image(self):
-        image = self.cleaned_data['profile_image']
+        image = self.cleaned_data["profile_image"]
         if image.size > 5 * 1024 * 1024:
-            raise forms.ValidationError('Images must be 5 MB or smaller.')
-        if (getattr(image, 'content_type', '') or '').lower() not in ('image/jpeg', 'image/png', 'image/gif', 'image/webp'):
-            raise forms.ValidationError('Upload a JPG, PNG, GIF or WebP image.')
+            raise forms.ValidationError("Images must be 5 MB or smaller.")
+        if (getattr(image, "content_type", "") or "").lower() not in (
+            "image/jpeg",
+            "image/png",
+            "image/gif",
+            "image/webp",
+        ):
+            raise forms.ValidationError("Upload a JPG, PNG, GIF or WebP image.")
         return image
 
 
@@ -45,27 +54,42 @@ def _payload(request):
         profile = {}
         for name in form_class.Meta.fields:
             value = getattr(instance, name, None) if instance else None
-            profile[name] = (media_url(request, value) if value else None) if name in FILE_FIELDS else (value or '')
-    base = {name: getattr(user, name) or '' for name in EditProfileForm.Meta.fields}
+            profile[name] = (
+                (media_url(request, value) if value else None)
+                if name in FILE_FIELDS
+                else (value or "")
+            )
+    base = {name: getattr(user, name) or "" for name in EditProfileForm.Meta.fields}
     return {
-        'username': user.username, 'email': user.email, 'email_verified': user.email_verified,
-        'user_type': user.user_type, 'user_type_label': user.get_user_type_display(),
-        'avatar': media_url(request, user.profile_image) if user.profile_image else None,
-        'joined': user.date_joined,
-        'base': base,
-        'countries': [{'value': v, 'label': l} for v, l in EditProfileForm.COUNTRIES if v],
-        'profile': profile,
-        'links': {
-            'partner_profile': reverse('srt:partner_profile') if user.user_type == 'partner' or user.is_srt_partner else None,
+        "username": user.username,
+        "email": user.email,
+        "email_verified": user.email_verified,
+        "user_type": user.user_type,
+        "user_type_label": user.get_user_type_display(),
+        "avatar": (
+            media_url(request, user.profile_image) if user.profile_image else None
+        ),
+        "joined": user.date_joined,
+        "base": base,
+        "countries": [
+            {"value": v, "label": l} for v, l in EditProfileForm.COUNTRIES if v
+        ],
+        "profile": profile,
+        "links": {
+            "partner_profile": (
+                reverse("srt:partner_profile")
+                if user.user_type == "partner" or user.is_srt_partner
+                else None
+            ),
         },
     }
 
 
-@api_view(['GET', 'POST'])
+@api_view(["GET", "POST"])
 @permission_classes([IsAuthenticated])
 @parser_classes([MultiPartParser, FormParser, JSONParser])
 def account(request):
-    if request.method == 'GET':
+    if request.method == "GET":
         return Response(_payload(request))
     user = request.user
     base_form = EditProfileForm(request.data, instance=user)
@@ -85,10 +109,10 @@ def account(request):
         profile = role_form.save(commit=False)
         profile.user = user
         profile.save()
-    return Response({'detail': 'Your details are saved.', **_payload(request)})
+    return Response({"detail": "Your details are saved.", **_payload(request)})
 
 
-@api_view(['POST'])
+@api_view(["POST"])
 @permission_classes([IsAuthenticated])
 @parser_classes([MultiPartParser, FormParser])
 def avatar(request):
@@ -96,31 +120,41 @@ def avatar(request):
     if not form.is_valid():
         return form_error(form)
     user = request.user
-    user.profile_image = form.cleaned_data['profile_image']
-    user.save(update_fields=['profile_image'])
-    return Response({'detail': 'Photo updated.', 'avatar': media_url(request, user.profile_image)})
+    user.profile_image = form.cleaned_data["profile_image"]
+    user.save(update_fields=["profile_image"])
+    return Response(
+        {"detail": "Photo updated.", "avatar": media_url(request, user.profile_image)}
+    )
 
 
-@api_view(['POST'])
+@api_view(["POST"])
 @permission_classes([IsAuthenticated])
 def change_password(request):
-    form = PasswordChangeForm(request.user, {
-        'old_password': request.data.get('old_password', ''),
-        'new_password1': request.data.get('new_password1', ''),
-        'new_password2': request.data.get('new_password2', ''),
-    })
+    form = PasswordChangeForm(
+        request.user,
+        {
+            "old_password": request.data.get("old_password", ""),
+            "new_password1": request.data.get("new_password1", ""),
+            "new_password2": request.data.get("new_password2", ""),
+        },
+    )
     if not form.is_valid():
         return form_error(form)
     form.save()
     update_session_auth_hash(request, form.user)  # stay logged in on this device
-    return Response({'detail': 'Password changed.'})
+    return Response({"detail": "Password changed."})
 
 
-@api_view(['POST'])
+@api_view(["POST"])
 @permission_classes([IsAuthenticated])
 def resend_verification(request):
     if request.user.email_verified:
-        return Response({'detail': 'Your email is already verified.'})
+        return Response({"detail": "Your email is already verified."})
     if not send_verification_email(request, request.user):
-        return Response({'detail': 'We couldn’t send the email just now. Please try again later.'}, status=503)
-    return Response({'detail': f'We’ve sent a verification link to {request.user.email}.'})
+        return Response(
+            {"detail": "We couldn’t send the email just now. Please try again later."},
+            status=503,
+        )
+    return Response(
+        {"detail": f"We’ve sent a verification link to {request.user.email}."}
+    )

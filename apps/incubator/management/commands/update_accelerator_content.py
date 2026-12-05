@@ -1,12 +1,14 @@
 from django.core.management.base import BaseCommand
-from apps.incubator.models import IncubatorAcceleratorPage
 from django.utils.dateparse import parse_datetime
 
+from apps.incubator.models import IncubatorAcceleratorPage
+
+
 class Command(BaseCommand):
-    help = 'Creates or updates the Incubator/Accelerator page content from a predefined source.'
+    help = "Creates or updates the Incubator/Accelerator page content from a predefined source."
 
     def handle(self, *args, **options):
-        self.stdout.write('Updating Incubator/Accelerator page content...')
+        self.stdout.write("Updating Incubator/Accelerator page content...")
 
         # Get or create the page instance
         page, created = IncubatorAcceleratorPage.objects.get_or_create(id=1)
@@ -63,11 +65,11 @@ class Command(BaseCommand):
             <li class="mb-2"><i class="fas fa-check-circle text-success me-2"></i>Mentorship & community support post-program</li>
         </ul>
         """
-        
+
         application_info = "<p>Submit your application to be considered for our next physical cohort starting in Jos, Nigeria. The program is a full-day, 5-day sprint from Monday to Friday, culminating in a Demo Day.</p>"
-        
+
         application_deadline = parse_datetime("2025-07-18T23:59:59Z")
-        
+
         is_accepting_applications = False
 
         # --- Update Page Fields ---
@@ -78,10 +80,14 @@ class Command(BaseCommand):
         page.application_info = application_info
         page.application_deadline = application_deadline
         page.is_accepting_applications = is_accepting_applications
-        
+
         # A default image if none is set
         # page.image.name = 'path/to/default/image.jpg'
 
         page.save()
 
-        self.stdout.write(self.style.SUCCESS('Successfully updated the Incubator/Accelerator page content.'))
+        self.stdout.write(
+            self.style.SUCCESS(
+                "Successfully updated the Incubator/Accelerator page content."
+            )
+        )

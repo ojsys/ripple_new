@@ -1,11 +1,29 @@
 """LaunchPadi LMS rules shared by the legacy views and the JSON API (apps.api)."""
+
 import os
 
 from django.utils.html import strip_tags
 
-from .models import LMSCourse, LMSDeliverableSubmission, LMSEnrollment, LMSLessonProgress
+from .models import (
+    LMSCourse,
+    LMSDeliverableSubmission,
+    LMSEnrollment,
+    LMSLessonProgress,
+)
 
-DELIVERABLE_EXTENSIONS = {'.pdf', '.doc', '.docx', '.ppt', '.pptx', '.xls', '.xlsx', '.png', '.jpg', '.jpeg', '.txt'}
+DELIVERABLE_EXTENSIONS = {
+    ".pdf",
+    ".doc",
+    ".docx",
+    ".ppt",
+    ".pptx",
+    ".xls",
+    ".xlsx",
+    ".png",
+    ".jpg",
+    ".jpeg",
+    ".txt",
+}
 MAX_DELIVERABLE_BYTES = 10 * 1024 * 1024
 
 
@@ -21,10 +39,13 @@ def can_access(user):
     active enrollment (added by staff in admin) still counts.
     """
     from apps.incubator.models import IncubatorApplication
-    if not user.is_authenticated or user.user_type != 'founder':
+
+    if not user.is_authenticated or user.user_type != "founder":
         return False
-    applications = IncubatorApplication.objects.filter(applicant_email__iexact=user.email)
-    if applications.filter(status='approved').exists():
+    applications = IncubatorApplication.objects.filter(
+        applicant_email__iexact=user.email
+    )
+    if applications.filter(status="approved").exists():
         return True
     if applications.exists():
         return False
@@ -45,7 +66,7 @@ def published_modules(course):
 
 
 def published_lessons(module):
-    return list(module.lessons.filter(is_published=True).order_by('order'))
+    return list(module.lessons.filter(is_published=True).order_by("order"))
 
 
 def module_states(enrollment, modules):
@@ -59,8 +80,17 @@ def module_states(enrollment, modules):
         unlocked = i == 0 or previous_complete
         current = unlocked and percent < 100 and not found_current
         found_current = found_current or current
-        states.append({'module': module, 'lessons': lessons, 'done': done, 'total': len(lessons),
-                       'percent': percent, 'unlocked': unlocked, 'current': current})
+        states.append(
+            {
+                "module": module,
+                "lessons": lessons,
+                "done": done,
+                "total": len(lessons),
+                "percent": percent,
+                "unlocked": unlocked,
+                "current": current,
+            }
+        )
         # Same rule as LMSEnrollment.is_module_unlocked: the previous module must be 100%.
         previous_complete = percent == 100
     return states
@@ -68,7 +98,7 @@ def module_states(enrollment, modules):
 
 def ensure_unlocked(enrollment, module):
     if not enrollment.is_module_unlocked(module):
-        raise LMSError('Finish the previous week first to unlock this one.')
+        raise LMSError("Finish the previous week first to unlock this one.")
 
 
 def complete_lesson(enrollment, lesson):
@@ -84,9 +114,9 @@ def validate_deliverable_file(upload):
         return
     ext = os.path.splitext(upload.name)[1].lower()
     if ext not in DELIVERABLE_EXTENSIONS:
-        raise LMSError('Upload a PDF, Word, PowerPoint, Excel, image or text file.')
+        raise LMSError("Upload a PDF, Word, PowerPoint, Excel, image or text file.")
     if upload.size > MAX_DELIVERABLE_BYTES:
-        raise LMSError('Files must be 10 MB or smaller.')
+        raise LMSError("Files must be 10 MB or smaller.")
 
 
 def submit_deliverable(*, user, deliverable, text, upload):
@@ -96,23 +126,31 @@ def submit_deliverable(*, user, deliverable, text, upload):
     enrollment = enrollment_for(user, deliverable.module.course)
     ensure_unlocked(enrollment, deliverable.module)
     validate_deliverable_file(upload)
-    text = (text or '').strip()
-    existing = LMSDeliverableSubmission.objects.filter(enrollment=enrollment, deliverable=deliverable).first()
+    text = (text or "").strip()
+    existing = LMSDeliverableSubmission.objects.filter(
+        enrollment=enrollment, deliverable=deliverable
+    ).first()
     if not text and not upload and not (existing and existing.file_upload):
-        raise LMSError('Write a response or attach a file.')
+        raise LMSError("Write a response or attach a file.")
     if existing:
-        if existing.status == 'approved':
-            raise LMSError('This deliverable has already been approved.')
+        if existing.status == "approved":
+            raise LMSError("This deliverable has already been approved.")
         existing.submission_text = text
         if upload:
             existing.file_upload = upload
-        existing.status = 'submitted'
+        existing.status = "submitted"
         existing.save()
         return existing, False
-    return LMSDeliverableSubmission.objects.create(
-        enrollment=enrollment, deliverable=deliverable, submission_text=text, file_upload=upload,
-    ), True
+    return (
+        LMSDeliverableSubmission.objects.create(
+            enrollment=enrollment,
+            deliverable=deliverable,
+            submission_text=text,
+            file_upload=upload,
+        ),
+        True,
+    )
 
 
 def reading_minutes(html):
-    return max(1, round(len(strip_tags(html or '').split()) / 200))
+    return max(1, round(len(strip_tags(html or "").split()) / 200))

@@ -2,16 +2,18 @@
 Management command to populate initial content for legal pages.
 Run: python manage.py populate_legal_pages
 """
+
 from django.core.management.base import BaseCommand
 from django.utils import timezone
+
 from apps.cms.models import LegalPage
 
 
 class Command(BaseCommand):
-    help = 'Populates initial content for Terms & Conditions and Investment Risk Disclosure pages'
+    help = "Populates initial content for Terms & Conditions and Investment Risk Disclosure pages"
 
     def handle(self, *args, **options):
-        self.stdout.write('Creating legal pages...')
+        self.stdout.write("Creating legal pages...")
 
         # Terms & Conditions
         terms_content = """
@@ -203,19 +205,19 @@ class Command(BaseCommand):
 """
 
         terms, created = LegalPage.objects.update_or_create(
-            page_type='terms',
+            page_type="terms",
             defaults={
-                'title': 'Terms & Conditions',
-                'subtitle': 'Please read these terms carefully before using our platform and services.',
-                'content': terms_content,
-                'effective_date': timezone.now().date(),
-                'version': '1.0',
-                'is_published': True,
-                'show_table_of_contents': True,
-            }
+                "title": "Terms & Conditions",
+                "subtitle": "Please read these terms carefully before using our platform and services.",
+                "content": terms_content,
+                "effective_date": timezone.now().date(),
+                "version": "1.0",
+                "is_published": True,
+                "show_table_of_contents": True,
+            },
         )
-        status = 'Created' if created else 'Updated'
-        self.stdout.write(self.style.SUCCESS(f'{status}: Terms & Conditions'))
+        status = "Created" if created else "Updated"
+        self.stdout.write(self.style.SUCCESS(f"{status}: Terms & Conditions"))
 
         # Investment Risk Disclosure
         risk_content = """
@@ -408,19 +410,19 @@ class Command(BaseCommand):
 """
 
         risk, created = LegalPage.objects.update_or_create(
-            page_type='investment_risk',
+            page_type="investment_risk",
             defaults={
-                'title': 'Investment Risk Disclosure',
-                'subtitle': 'Important information about the risks of investing through our platform.',
-                'content': risk_content,
-                'effective_date': timezone.now().date(),
-                'version': '1.0',
-                'is_published': True,
-                'show_table_of_contents': True,
-            }
+                "title": "Investment Risk Disclosure",
+                "subtitle": "Important information about the risks of investing through our platform.",
+                "content": risk_content,
+                "effective_date": timezone.now().date(),
+                "version": "1.0",
+                "is_published": True,
+                "show_table_of_contents": True,
+            },
         )
-        status = 'Created' if created else 'Updated'
-        self.stdout.write(self.style.SUCCESS(f'{status}: Investment Risk Disclosure'))
+        status = "Created" if created else "Updated"
+        self.stdout.write(self.style.SUCCESS(f"{status}: Investment Risk Disclosure"))
 
         # Privacy Policy
         privacy_content = """
@@ -494,19 +496,19 @@ class Command(BaseCommand):
 """
 
         privacy, created = LegalPage.objects.update_or_create(
-            page_type='privacy',
+            page_type="privacy",
             defaults={
-                'title': 'Privacy Policy',
-                'subtitle': 'How we collect, use, and protect your personal information.',
-                'content': privacy_content,
-                'effective_date': timezone.now().date(),
-                'version': '1.0',
-                'is_published': True,
-                'show_table_of_contents': True,
-            }
+                "title": "Privacy Policy",
+                "subtitle": "How we collect, use, and protect your personal information.",
+                "content": privacy_content,
+                "effective_date": timezone.now().date(),
+                "version": "1.0",
+                "is_published": True,
+                "show_table_of_contents": True,
+            },
         )
-        status = 'Created' if created else 'Updated'
-        self.stdout.write(self.style.SUCCESS(f'{status}: Privacy Policy'))
+        status = "Created" if created else "Updated"
+        self.stdout.write(self.style.SUCCESS(f"{status}: Privacy Policy"))
 
-        self.stdout.write(self.style.SUCCESS('\nAll legal pages created successfully!'))
-        self.stdout.write('You can now edit these pages from the admin panel.')
+        self.stdout.write(self.style.SUCCESS("\nAll legal pages created successfully!"))
+        self.stdout.write("You can now edit these pages from the admin panel.")

@@ -6,6 +6,7 @@ Analytics and product sales (neither applies) and gave a misspelt contact addres
 page now lives in the CMS like the other policies, so staff can edit it in admin. Only
 created when no cookie policy exists, so an edited one is never overwritten.
 """
+
 from django.db import migrations
 
 CONTENT = """
@@ -36,21 +37,27 @@ CONTENT = """
 
 
 def seed(apps, schema_editor):
-    LegalPage = apps.get_model('cms', 'LegalPage')
-    if not LegalPage.objects.filter(page_type='cookie_policy').exists():
+    LegalPage = apps.get_model("cms", "LegalPage")
+    if not LegalPage.objects.filter(page_type="cookie_policy").exists():
         LegalPage.objects.create(
-            page_type='cookie_policy', title='Cookie Policy',
-            subtitle='The cookies StartUpRipple uses and why.', content=CONTENT.strip(),
-            version='1.0', is_published=True, show_table_of_contents=False,
+            page_type="cookie_policy",
+            title="Cookie Policy",
+            subtitle="The cookies StartUpRipple uses and why.",
+            content=CONTENT.strip(),
+            version="1.0",
+            is_published=True,
+            show_table_of_contents=False,
         )
 
 
 def unseed(apps, schema_editor):
     # Only remove it if it is still exactly what this migration created.
-    LegalPage = apps.get_model('cms', 'LegalPage')
-    LegalPage.objects.filter(page_type='cookie_policy', content=CONTENT.strip()).delete()
+    LegalPage = apps.get_model("cms", "LegalPage")
+    LegalPage.objects.filter(
+        page_type="cookie_policy", content=CONTENT.strip()
+    ).delete()
 
 
 class Migration(migrations.Migration):
-    dependencies = [('cms', '0012_rename_legal_page_types')]
+    dependencies = [("cms", "0012_rename_legal_page_types")]
     operations = [migrations.RunPython(seed, unseed)]

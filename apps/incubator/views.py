@@ -1,4 +1,3 @@
-
 try:
     _HAS_LMS = True
 except ImportError:
@@ -18,4 +17,3 @@ FALLBACK_WEEKS = [
     (11, "Pitching & Storytelling"),
     (12, "Demo Day & What's Next"),
 ]
-

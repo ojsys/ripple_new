@@ -5,15 +5,15 @@ from django.db import migrations
 
 def create_legal_pages(apps, schema_editor):
     """Create initial legal pages."""
-    LegalPage = apps.get_model('cms', 'LegalPage')
+    LegalPage = apps.get_model("cms", "LegalPage")
 
     # Terms & Conditions
-    if not LegalPage.objects.filter(page_type='terms').exists():
+    if not LegalPage.objects.filter(page_type="terms").exists():
         LegalPage.objects.create(
-            page_type='terms',
-            title='Terms & Conditions',
-            subtitle='Please read these terms carefully before using our platform',
-            content='''
+            page_type="terms",
+            title="Terms & Conditions",
+            subtitle="Please read these terms carefully before using our platform",
+            content="""
 <h2>1. Acceptance of Terms</h2>
 <p>By accessing and using StartUpRipple ("the Platform"), you accept and agree to be bound by the terms and provisions of this agreement. If you do not agree to abide by these terms, please do not use this service.</p>
 
@@ -76,19 +76,19 @@ def create_legal_pages(apps, schema_editor):
 
 <h2>9. Contact Information</h2>
 <p>For questions about these Terms & Conditions, please contact us at legal@startupripple.com</p>
-            ''',
-            version='1.0',
+            """,
+            version="1.0",
             is_published=True,
-            show_table_of_contents=True
+            show_table_of_contents=True,
         )
 
     # Investment Risk Disclosure
-    if not LegalPage.objects.filter(page_type='investment_risk').exists():
+    if not LegalPage.objects.filter(page_type="investment_risk").exists():
         LegalPage.objects.create(
-            page_type='investment_risk',
-            title='Investment Risk Disclosure',
-            subtitle='Important information about the risks of investing in startups',
-            content='''
+            page_type="investment_risk",
+            title="Investment Risk Disclosure",
+            subtitle="Important information about the risks of investing in startups",
+            content="""
 <h2>Important Notice</h2>
 <p><strong>Investing in startups and early-stage companies involves significant risks, including the risk of losing your entire investment.</strong> Please read this disclosure carefully before making any investment decisions.</p>
 
@@ -137,19 +137,19 @@ def create_legal_pages(apps, schema_editor):
     <li>Made your investment decision independently</li>
     <li>Accepted the risks associated with startup investing</li>
 </ul>
-            ''',
-            version='1.0',
+            """,
+            version="1.0",
             is_published=True,
-            show_table_of_contents=True
+            show_table_of_contents=True,
         )
 
     # Privacy Policy
-    if not LegalPage.objects.filter(page_type='privacy').exists():
+    if not LegalPage.objects.filter(page_type="privacy").exists():
         LegalPage.objects.create(
-            page_type='privacy',
-            title='Privacy Policy',
-            subtitle='How we collect, use, and protect your personal information',
-            content='''
+            page_type="privacy",
+            title="Privacy Policy",
+            subtitle="How we collect, use, and protect your personal information",
+            content="""
 <h2>1. Introduction</h2>
 <p>StartUpRipple ("we," "our," or "us") is committed to protecting your privacy. This Privacy Policy explains how we collect, use, disclose, and safeguard your information when you use our platform.</p>
 
@@ -224,23 +224,25 @@ def create_legal_pages(apps, schema_editor):
 
 <h2>10. Contact Us</h2>
 <p>If you have questions about this Privacy Policy, please contact us at privacy@startupripple.com</p>
-            ''',
-            version='1.0',
+            """,
+            version="1.0",
             is_published=True,
-            show_table_of_contents=True
+            show_table_of_contents=True,
         )
 
 
 def remove_legal_pages(apps, schema_editor):
     """Remove seeded legal pages (reverse migration)."""
-    LegalPage = apps.get_model('cms', 'LegalPage')
-    LegalPage.objects.filter(page_type__in=['terms', 'investment_risk', 'privacy']).delete()
+    LegalPage = apps.get_model("cms", "LegalPage")
+    LegalPage.objects.filter(
+        page_type__in=["terms", "investment_risk", "privacy"]
+    ).delete()
 
 
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('cms', '0003_legalpage'),
+        ("cms", "0003_legalpage"),
     ]
 
     operations = [
