@@ -21,6 +21,7 @@ import Checkout from '@/pages/backer/Checkout'
 import MyDonations from '@/pages/backer/MyDonations'
 import MyInvestments from '@/pages/backer/MyInvestments'
 import { RequirePartner } from '@/pages/srt/RequirePartner'
+import { RequireStaff } from '@/components/RequireStaff'
 import ThankYou from '@/pages/programs/ThankYou'
 
 // Keep in sync with spa_urlpatterns in ripple/urls.py and SPA_PATTERNS in components/ui/SmartLink.tsx.
@@ -53,6 +54,15 @@ const router = createBrowserRouter([
           { path: '/lms/dashboard', lazy: page(() => import('@/pages/lms/LmsDashboard')) },
           { path: '/lms/module/:pk', lazy: page(() => import('@/pages/lms/LmsModule')) },
           { path: '/lms/lesson/:pk', lazy: page(() => import('@/pages/lms/LmsLesson')) },
+          {
+            element: <RequireStaff />,
+            children: [
+              { path: '/core/superadmin', lazy: page(() => import('@/pages/staff/Analytics')) },
+              { path: '/core/superadmin/srt', lazy: page(() => import('@/pages/staff/SrtAnalytics')) },
+              { path: '/srt/staff/pending-purchases', lazy: page(() => import('@/pages/staff/TokenPurchases')) },
+              { path: '/funding/withdrawals/staff', lazy: page(() => import('@/pages/staff/FounderPayouts')) },
+            ],
+          },
           {
             element: <RequirePartner />,
             children: [

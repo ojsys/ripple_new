@@ -20,7 +20,7 @@ const SPA_PATTERNS = [
   /^\/my-ventures\/pending-investments\/$/,
   /^\/funding\/withdrawals\/$/,
   /^\/funding\/withdraw\/\d+\/$/,
-  /^\/funding\/withdrawals\/(?!staff\/)[^/]+\/$/,
+  /^\/funding\/withdrawals\/[^/]+\/$/,
   /^\/srt\/(dashboard\/|become-partner\/|buy-tokens\/|invest\/|investments\/|transactions\/|profile\/|withdraw\/|withdrawals\/)?$/,
   /^\/srt\/projects\/\d+\/invest\/$/,
   /^\/srt\/investments\/[^/]+\/(modify\/)?$/,
@@ -30,6 +30,9 @@ const SPA_PATTERNS = [
   /^\/(incubator|sponsorship)\/((apply|thank-you)\/)?$/,
   /^\/lms\/(dashboard\/)?$/,
   /^\/lms\/(module|lesson)\/\d+\/$/,
+  /^\/core\/superadmin\/(srt\/)?$/,
+  /^\/srt\/staff\/pending-purchases\/$/,
+  /^\/funding\/withdrawals\/staff\/$/,
 ]
 
 export function isSpaPath(href: string) {

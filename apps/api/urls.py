@@ -1,6 +1,6 @@
 from django.urls import path
 
-from . import auth_views, backer_views, content_views, founder_views, lms_views, srt_views, views
+from . import auth_views, backer_views, content_views, founder_views, lms_views, srt_views, staff_views, views
 
 app_name = 'api'
 
@@ -42,6 +42,14 @@ urlpatterns = [
     path('lms/lessons/<int:pk>/', lms_views.lesson_detail, name='lms_lesson'),
     path('lms/lessons/<int:pk>/complete/', lms_views.complete_lesson, name='lms_complete_lesson'),
     path('lms/deliverables/<int:pk>/', lms_views.submit_deliverable, name='lms_submit_deliverable'),
+    # Staff
+    path('staff/analytics/', staff_views.analytics, name='staff_analytics'),
+    path('staff/srt-analytics/', staff_views.srt_analytics, name='staff_srt_analytics'),
+    path('staff/token-purchases/', staff_views.token_purchases, name='staff_token_purchases'),
+    path('staff/token-purchases/<int:pk>/confirm/', staff_views.confirm_token_purchase, name='staff_confirm_token_purchase'),
+    path('staff/token-purchases/clean-up/', staff_views.clean_up_token_purchases, name='staff_clean_up_token_purchases'),
+    path('staff/founder-withdrawals/', staff_views.founder_withdrawals, name='staff_founder_withdrawals'),
+    path('staff/founder-withdrawals/sync/', staff_views.sync_founder_withdrawals, name='staff_sync_founder_withdrawals'),
     path('srt/join/', srt_views.join, name='srt_join'),
     path('srt/overview/', srt_views.overview, name='srt_overview'),
     path('srt/profile/', srt_views.profile, name='srt_profile'),

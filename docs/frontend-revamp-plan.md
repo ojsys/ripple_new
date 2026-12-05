@@ -115,3 +115,10 @@ Always open the site through Django (`localhost:8000`), never through `:5173`, s
   - Shared logic: `apps/lms/services.py`.
   - Fixed: the legal page types were renamed in January without migrating the rows, so the site showed generic placeholder policies (one governed by US law) instead of your own. Migration `cms.0012` renames the rows.
   - Fixed: deliverables could be submitted for locked weeks or by users without course access, and any file type was accepted; pitch decks weren't checked for type or size despite the "PDF, max 10MB" hint. CMS rich text on the Home, About and Team endpoints is now sanitized too.
+- [x] Phase 7: Staff pages
+  - Platform analytics (with sign-up date range), SRT economy, unconfirmed token purchases (confirm one / check all with Paystack), founder payouts (check transfers with Paystack). Tabs link the four; rows link to their Django admin pages.
+  - Guard: `spa_staff_only` on the server, `RequireStaff` in the app. API under `/api/v1/staff/`, `IsAdminUser`.
+  - Shared logic: `apps/core/analytics.py` (both analytics pages), `srt.services.staff_confirm_intent` / `staff_clean_up_intents`. The legacy templates and POST URLs still work on top of them.
+  - Charts are hand-drawn SVG (no chart library): single-hue bars with empty days filled in, hover tooltips and a table view.
+  - Fixed: platform analytics counted token purchases with status `completed`, which never exists (they're `successful`), so SRT revenue and tokens purchased always showed 0.
+  - The payouts page now also lists `pending` requests, so everything waiting on staff is in one place. Bank account numbers stay in admin.

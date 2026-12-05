@@ -53,6 +53,10 @@ SIMPLE_TITLES = {
     'sponsorship_thank_you': 'Thank you',
     'lms_home': 'LaunchPadi course',
     'lms_dashboard': 'My LaunchPadi course',
+    'analytics_dashboard': 'Platform analytics',
+    'srt_analytics': 'SRT analytics',
+    'staff_pending_purchases': 'Unconfirmed token purchases',
+    'staff_founder_withdrawals': 'Founder payouts',
 }
 
 
@@ -163,6 +167,15 @@ def _lms_gate(request):
 def spa_lms_only(request, **kwargs):
     """LaunchPadi student pages: same gate as the legacy LMS views."""
     return _lms_gate(request) or spa_view(request, **kwargs)
+
+
+@login_required
+def spa_staff_only(request, **kwargs):
+    """Staff pages. Others get a message instead of the admin login the legacy decorator showed."""
+    if not request.user.is_staff:
+        messages.error(request, 'You do not have permission to access that page.')
+        return redirect('accounts:dashboard')
+    return spa_view(request, **kwargs)
 
 
 GATES = {'partner': _partner_gate, 'lms': _lms_gate}

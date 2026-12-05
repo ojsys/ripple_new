@@ -5,7 +5,7 @@ from django.urls import path, re_path, include
 from django.views.generic import RedirectView
 
 from apps.core.spa import (
-    spa_dashboard, spa_founder_only, spa_get, spa_legal, spa_lms_only, spa_login_required, spa_partner_only, spa_view,
+    spa_dashboard, spa_founder_only, spa_get, spa_legal, spa_lms_only, spa_login_required, spa_partner_only, spa_staff_only, spa_view,
 )
 from apps.cms import views as cms_views
 from apps.incubator import views as incubator_views
@@ -50,7 +50,7 @@ spa_urlpatterns = [
     path('my-ventures/pending-investments/', spa_founder_only, name='pending_investments'),
     path('funding/withdrawals/', spa_founder_only, name='founder_withdrawals'),
     path('funding/withdraw/<int:project_id>/', spa_founder_only, name='founder_withdrawal_request'),
-    # Leave withdrawals/staff/ (staff pages) to the legacy views.
+    # withdrawals/staff/ is the staff payouts page, below.
     re_path(r'^funding/withdrawals/(?P<reference>(?!staff/)[^/]+)/$', spa_founder_only, name='founder_withdrawal_detail'),
     # SRT partner portal. Paystack callback, exports, staff pages and the old
     # admin-created Venture pages (srt/ventures/...) stay on the legacy views.
@@ -86,6 +86,11 @@ spa_urlpatterns = [
     path('lms/dashboard/', spa_lms_only, name='lms_dashboard'),
     path('lms/module/<int:pk>/', spa_lms_only, name='lms_module'),
     path('lms/lesson/<int:pk>/', spa_get(lms_views.lesson_detail, gate='lms'), name='lms_lesson'),
+    # Staff. Their POST actions (confirm, clean up, sync) keep their legacy URLs too.
+    path('core/superadmin/', spa_staff_only, name='analytics_dashboard'),
+    path('core/superadmin/srt/', spa_staff_only, name='srt_analytics'),
+    path('srt/staff/pending-purchases/', spa_staff_only, name='staff_pending_purchases'),
+    path('funding/withdrawals/staff/', spa_staff_only, name='staff_founder_withdrawals'),
 ]
 
 urlpatterns = [

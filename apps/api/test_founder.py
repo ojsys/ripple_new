@@ -92,9 +92,11 @@ class AccessTests(FounderTestBase):
         self.assertEqual(self.client.delete(url).status_code, 404)
         self.assertEqual(self.client.post(f'{url}updates/', {'title': 'x', 'content': 'y'}, content_type='application/json').status_code, 404)
 
-    def test_staff_withdrawal_page_is_not_swallowed_by_the_spa(self):
+    def test_staff_withdrawal_page_is_not_taken_by_the_founder_route(self):
         from django.urls import resolve
-        self.assertEqual(resolve('/funding/withdrawals/staff/').func.__name__, 'staff_founder_withdrawals')
+        # The staff page is in the SPA too, but behind the staff guard, not the founder one.
+        self.assertEqual(resolve('/funding/withdrawals/staff/').func.__name__, 'spa_staff_only')
+        self.assertEqual(resolve('/funding/withdrawals/staff/sync/').func.__name__, 'staff_sync_founder_withdrawals')
         self.assertEqual(resolve('/funding/withdrawals/FWR-1/').func.__name__, 'spa_founder_only')
 
 

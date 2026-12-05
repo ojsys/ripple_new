@@ -350,86 +350,21 @@ def staff_pending_purchases(request):
 @staff_required
 @require_POST
 def staff_confirm_purchase(request, pk):
-    """Verify a pending intent against Paystack and, if the payment succeeded,
-    record the purchase and credit the partner's account."""
+    """Verify a pending intent against Paystack and, if paid, credit the partner."""
+    from .services import staff_confirm_intent
     intent = get_object_or_404(TokenPurchaseIntent, pk=pk)
-    redirect_url = reverse('srt:staff_pending_purchases')
-
-    # Re-verify with Paystack so we never credit a payment that did not go through.
-    status, error = verify_transaction(intent.paystack_reference)
-    if error:
-        messages.error(request, f"Could not reach Paystack to verify this payment: {error}")
-        return redirect(redirect_url)
-
-    if status == 'success':
-        try:
-            purchase, credited = finalize_successful_purchase(intent.paystack_reference)
-        except Exception as exc:
-            messages.error(request, f"Error crediting tokens: {exc}")
-            return redirect(redirect_url)
-        if credited:
-            messages.success(
-                request,
-                f"Confirmed. {purchase.total_tokens} SRT credited to "
-                f"{purchase.partner.get_full_name()} ({purchase.paystack_reference})."
-            )
-        else:
-            messages.info(request, "This purchase has already been processed.")
-    else:
-        messages.error(
-            request,
-            f"Paystack does not report this payment as successful "
-            f"(status: {status}). Tokens were NOT credited."
-        )
-
-    return redirect(redirect_url)
+    level, message = staff_confirm_intent(intent)
+    getattr(messages, level)(request, message)
+    return redirect('srt:staff_pending_purchases')
 
 
 @staff_required
 @require_POST
 def staff_delete_unsuccessful_purchases(request):
-    """Verify every pending intent against Paystack, then delete the ones that are
-    genuinely not successful. Any that turn out successful are recorded & credited
-    instead of deleted, so a real payment can never be thrown away."""
-    redirect_url = reverse('srt:staff_pending_purchases')
-
-    # Statuses Paystack can report that mean the money never came in.
-    deletable_statuses = {'failed', 'abandoned', 'reversed', 'not_found'}
-
-    deleted = credited = skipped = 0
-
-    for intent in TokenPurchaseIntent.objects.all():
-        status, error = verify_transaction(intent.paystack_reference)
-        if error:
-            # Couldn't verify — leave it alone so we never delete blindly.
-            skipped += 1
-            continue
-
-        if status == 'success':
-            try:
-                _, was_credited = finalize_successful_purchase(intent.paystack_reference)
-                if was_credited:
-                    credited += 1
-            except Exception:
-                logger.exception(
-                    "Failed to credit intent %s during cleanup", intent.paystack_reference
-                )
-                skipped += 1
-        elif status in deletable_statuses:
-            intent.delete()
-            deleted += 1
-        else:
-            # e.g. still 'ongoing'/'pending' on Paystack, or 'unknown' — don't delete.
-            skipped += 1
-
-    parts = [f"Deleted {deleted} unsuccessful attempt(s)."]
-    if credited:
-        parts.append(f"{credited} were actually successful and got credited instead.")
-    if skipped:
-        parts.append(f"{skipped} left untouched (couldn't confirm as failed).")
-    messages.success(request, ' '.join(parts))
-
-    return redirect(redirect_url)
+    """Verify every pending intent; credit the paid ones and delete the ones that failed."""
+    from .services import clean_up_message, staff_clean_up_intents
+    messages.success(request, clean_up_message(staff_clean_up_intents()))
+    return redirect('srt:staff_pending_purchases')
 
 
 @login_required

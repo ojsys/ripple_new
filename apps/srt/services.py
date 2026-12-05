@@ -285,3 +285,67 @@ def request_withdrawal(form, *, user):
     send_withdrawal_request_to_user(withdrawal)
     send_withdrawal_request_to_admin(withdrawal)
     return withdrawal
+
+
+# ------------------------------------------------------------------ staff: unconfirmed purchases
+# The Paystack account is shared and sends no webhooks, so payments are confirmed by
+# asking Paystack about the reference. Nothing is credited without that check.
+
+UNPAID_PAYSTACK_STATUSES = {'failed', 'abandoned', 'reversed', 'not_found'}
+
+
+def staff_confirm_intent(intent):
+    """Verify one unconfirmed purchase with Paystack and credit it if paid. Returns (level, message)."""
+    from .paystack_utils import verify_transaction
+    from .views import finalize_successful_purchase
+    status, error = verify_transaction(intent.paystack_reference)
+    if error:
+        return 'error', f'Could not reach Paystack to verify this payment: {error}'
+    if status != 'success':
+        return 'error', f'Paystack does not report this payment as successful (status: {status}). Tokens were not credited.'
+    try:
+        purchase, credited = finalize_successful_purchase(intent.paystack_reference)
+    except Exception as exc:  # surfaced to staff; the intent stays for another try
+        return 'error', f'Error crediting tokens: {exc}'
+    if not credited:
+        return 'info', 'This purchase has already been processed.'
+    return 'success', (f'Confirmed. {purchase.total_tokens} SRT credited to '
+                       f'{purchase.partner.get_full_name() or purchase.partner.username} ({purchase.paystack_reference}).')
+
+
+def staff_clean_up_intents():
+    """
+    Verify every unconfirmed purchase with Paystack. Paid ones are credited; ones Paystack
+    reports as failed, abandoned, reversed or unknown are deleted; anything else (still
+    pending, or Paystack unreachable) is left alone. Returns counts.
+    """
+    import logging
+    from .paystack_utils import verify_transaction
+    from .views import finalize_successful_purchase
+    deleted = credited = skipped = 0
+    for intent in TokenPurchaseIntent.objects.all():
+        status, error = verify_transaction(intent.paystack_reference)
+        if error:
+            skipped += 1
+        elif status == 'success':
+            try:
+                _, was_credited = finalize_successful_purchase(intent.paystack_reference)
+                credited += int(was_credited)
+            except Exception:
+                logging.getLogger(__name__).exception('Failed to credit intent %s during cleanup', intent.paystack_reference)
+                skipped += 1
+        elif status in UNPAID_PAYSTACK_STATUSES:
+            intent.delete()
+            deleted += 1
+        else:
+            skipped += 1
+    return {'deleted': deleted, 'credited': credited, 'skipped': skipped}
+
+
+def clean_up_message(counts):
+    parts = [f"Deleted {counts['deleted']} unsuccessful attempt(s)."]
+    if counts['credited']:
+        parts.append(f"{counts['credited']} were actually successful and got credited instead.")
+    if counts['skipped']:
+        parts.append(f"{counts['skipped']} left untouched (couldn't confirm as failed).")
+    return ' '.join(parts)
