@@ -238,7 +238,8 @@ def user_login(request):
             # Send enrolled founders straight to their LMS dashboard
             if user.user_type == 'founder':
                 from apps.lms.models import LMSEnrollment
-                if LMSEnrollment.objects.filter(user=user, is_active=True).exists():
+                from apps.lms.services import can_access
+                if LMSEnrollment.objects.filter(user=user, is_active=True).exists() and can_access(user):
                     return redirect('lms:lms_dashboard')
             return redirect('projects:home')
     else:
@@ -501,8 +502,9 @@ def dashboard(request):
         # LMS enrollment card
         try:
             from apps.lms.models import LMSEnrollment
+            from apps.lms.services import can_access
             lms_enrollment = LMSEnrollment.objects.filter(user=user, is_active=True).select_related('course').first()
-            if lms_enrollment:
+            if lms_enrollment and can_access(user):
                 context['lms_enrollment'] = lms_enrollment
                 context['lms_progress'] = lms_enrollment.total_progress_percent()
         except Exception:

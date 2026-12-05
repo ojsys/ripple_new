@@ -51,7 +51,7 @@ export default function LmsHome() {
           <p className="mt-4 text-lg text-ink-300">{data.modules.length} weekly modules · {lessons} lessons · self-paced</p>
           <div className="mt-8 flex flex-wrap items-center gap-4">
             {cta}
-            {!data.can_access && session.user && <p className="text-sm text-ink-400">The course is open to founders who have applied to LaunchPadi.</p>}
+            {!data.can_access && session.user && <p className="text-sm text-ink-400">The course opens once your LaunchPadi application is approved.</p>}
           </div>
         </div>
       </section>

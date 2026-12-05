@@ -14,13 +14,21 @@ class LMSError(Exception):
 
 
 def can_access(user):
-    """Founders with an enrollment (provisioned on approval) or an application on file."""
+    """
+    Founders accepted into LaunchPadi. An approved application grants access. Someone who
+    applied but isn't approved (pending, waitlisted, rejected) has none, even if they
+    enrolled themselves under the old "any application" rule. Without any application, an
+    active enrollment (added by staff in admin) still counts.
+    """
     from apps.incubator.models import IncubatorApplication
     if not user.is_authenticated or user.user_type != 'founder':
         return False
-    if LMSEnrollment.objects.filter(user=user, is_active=True).exists():
+    applications = IncubatorApplication.objects.filter(applicant_email__iexact=user.email)
+    if applications.filter(status='approved').exists():
         return True
-    return IncubatorApplication.objects.filter(applicant_email__iexact=user.email).exists()
+    if applications.exists():
+        return False
+    return LMSEnrollment.objects.filter(user=user, is_active=True).exists()
 
 
 def active_course():

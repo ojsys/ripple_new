@@ -13,7 +13,8 @@ from .serializers import media_url
 
 
 class HasLMSAccess(BasePermission):
-    message = "Your account doesn't have access to LaunchPadi yet. If you've been accepted, contact info@startupripple.com."
+    message = ("The course is open to founders accepted into LaunchPadi. If your application was approved "
+               "and you still can't get in, contact info@startupripple.com.")
 
     def has_permission(self, request, view):
         return lms.can_access(request.user)

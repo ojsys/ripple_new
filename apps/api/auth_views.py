@@ -67,7 +67,8 @@ def login_view(request):
         redirect_to = reverse('projects:home')
         if user.user_type == 'founder':
             from apps.lms.models import LMSEnrollment
-            if LMSEnrollment.objects.filter(user=user, is_active=True).exists():
+            from apps.lms.services import can_access
+            if LMSEnrollment.objects.filter(user=user, is_active=True).exists() and can_access(user):
                 redirect_to = reverse('lms:lms_dashboard')
     return Response({'redirect': redirect_to})
 

@@ -182,8 +182,24 @@ class LmsTests(TestCase):
         self.assertEqual(self.client.get('/api/v1/lms/dashboard/').status_code, 403)
         self.assertFalse(self.client.get('/api/v1/lms/').json()['can_access'])
         self.assertRedirects(self.client.get('/lms/dashboard/'), '/lms/', fetch_redirect_response=False)
-        # Applying grants access (legacy rule).
-        IncubatorApplication.objects.create(project='p', applicant_name='o', applicant_email='OUTSIDER@example.com', industry='x')
+        # Applying isn't enough: the application must be approved.
+        app = IncubatorApplication.objects.create(project='p', applicant_name='o', applicant_email='OUTSIDER@example.com', industry='x')
+        self.assertEqual(self.client.get('/api/v1/lms/dashboard/').status_code, 403)
+        app.status = 'rejected'
+        app.save()
+        self.assertEqual(self.client.get('/api/v1/lms/dashboard/').status_code, 403)
+        IncubatorApplication.objects.filter(pk=app.pk).update(status='approved')  # skip the provisioning signal
+        self.assertEqual(self.client.get('/api/v1/lms/dashboard/').status_code, 200)
+
+    def test_self_enrolled_applicant_loses_access_until_approved(self):
+        # Under the old rule a pending applicant could enroll themselves.
+        IncubatorApplication.objects.create(project='p', applicant_name='s', applicant_email='student@example.com',
+                                            industry='x', status='waitlisted')
+        self.assertEqual(self.client.get('/api/v1/lms/dashboard/').status_code, 403)
+        dash = self.client.get('/api/v1/dashboard/').json()
+        self.assertIn('lms', dash)
+        self.assertIsNone(dash['lms'])
+        IncubatorApplication.objects.update(status='approved')
         self.assertEqual(self.client.get('/api/v1/lms/dashboard/').status_code, 200)
 
     def test_progression_unlocks_next_week(self):

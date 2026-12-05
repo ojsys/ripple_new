@@ -81,8 +81,9 @@ def _founder_dashboard(request):
     lms = None
     try:
         from apps.lms.models import LMSEnrollment
+        from apps.lms.services import can_access
         enrollment = LMSEnrollment.objects.filter(user=user, is_active=True).select_related('course').first()
-        if enrollment:
+        if enrollment and can_access(user):
             lms = {
                 'course': enrollment.course.title, 'progress': enrollment.total_progress_percent(),
                 'url': reverse('lms:lms_dashboard'),

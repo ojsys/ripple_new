@@ -39,7 +39,7 @@ def lms_home(request):
 @login_required
 def lms_enroll(request):
     if not _can_access_lms(request.user):
-        messages.error(request, "You need to have applied to the LaunchPadi program to access the LMS. Apply first to unlock this content.")
+        messages.error(request, "The course is open to founders accepted into LaunchPadi. Apply first, and you'll get access once your application is approved.")
         return _lms_access_denied(request)
     course = LMSCourse.objects.filter(is_active=True).first()
     if not course:
@@ -54,7 +54,7 @@ def lms_enroll(request):
 @login_required
 def lms_dashboard(request):
     if not _can_access_lms(request.user):
-        messages.error(request, "You need to have applied to LaunchPadi to access this program.")
+        messages.error(request, "The course is open to founders accepted into LaunchPadi.")
         return _lms_access_denied(request)
     course = LMSCourse.objects.filter(is_active=True).first()
     if not course:
@@ -100,7 +100,7 @@ def lms_dashboard(request):
 @login_required
 def module_detail(request, pk):
     if not _can_access_lms(request.user):
-        messages.error(request, "You need to have applied to LaunchPadi to access this program.")
+        messages.error(request, "The course is open to founders accepted into LaunchPadi.")
         return _lms_access_denied(request)
     module = get_object_or_404(LMSModule, pk=pk, is_published=True)
     course = module.course
@@ -135,7 +135,7 @@ def module_detail(request, pk):
 @login_required
 def lesson_detail(request, pk):
     if not _can_access_lms(request.user):
-        messages.error(request, "You need to have applied to LaunchPadi to access this program.")
+        messages.error(request, "The course is open to founders accepted into LaunchPadi.")
         return _lms_access_denied(request)
     lesson = get_object_or_404(LMSLesson, pk=pk, is_published=True)
     module = lesson.module
