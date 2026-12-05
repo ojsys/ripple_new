@@ -46,6 +46,7 @@ THIRD_PARTY_APPS = [
     'crispy_bootstrap5',
     'django_json_widget',
     'ckeditor',
+    'rest_framework',
 ]
 
 # LOCAL_APPS after restructuring (uncomment when migration complete):
@@ -72,6 +73,7 @@ LOCAL_APPS = [
     'apps.incubator',
     'apps.sponsorship',
     'apps.lms',
+    'apps.api',
 ]
 
 INSTALLED_APPS = ['jazzmin'] + DJANGO_APPS + THIRD_PARTY_APPS[1:] + LOCAL_APPS
@@ -128,6 +130,24 @@ AUTH_PASSWORD_VALIDATORS = [
         'NAME': 'django.contrib.auth.password_validation.NumericPasswordValidator',
     },
 ]
+
+# Django REST Framework (JSON API for the React frontend)
+REST_FRAMEWORK = {
+    'DEFAULT_AUTHENTICATION_CLASSES': [
+        'rest_framework.authentication.SessionAuthentication',
+    ],
+    'DEFAULT_PERMISSION_CLASSES': [
+        'rest_framework.permissions.IsAuthenticated',
+    ],
+    'DEFAULT_RENDERER_CLASSES': [
+        'rest_framework.renderers.JSONRenderer',
+    ],
+    'COERCE_DECIMAL_TO_STRING': False,
+}
+
+# React frontend: set VITE_DEV_SERVER=http://localhost:5173 in .env to use Vite HMR,
+# otherwise the built bundle in static/spa/ is served.
+VITE_DEV_SERVER = config('VITE_DEV_SERVER', default='')
 
 # Authentication Settings
 LOGIN_URL = '/accounts/login/'

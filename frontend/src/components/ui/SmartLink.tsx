@@ -1,0 +1,26 @@
+import { forwardRef, type AnchorHTMLAttributes } from 'react'
+import { Link } from 'react-router-dom'
+
+/** Paths rendered by the React app. Everything else is still a Django page, so it gets a full page load. */
+const SPA_PATTERNS = [
+  /^\/$/,
+  /^\/projects\/$/,
+  /^\/ventures\/$/,
+  /^\/projects\/(?!create\/)(?!\d+\/)[-\w]+\/$/,
+  /^\/about\/$/,
+  /^\/cms\/about\/$/,
+]
+
+export function isSpaPath(href: string) {
+  if (!href.startsWith('/') || href.startsWith('//')) return false
+  const path = href.split(/[?#]/)[0]
+  return SPA_PATTERNS.some((re) => re.test(path))
+}
+
+type Props = AnchorHTMLAttributes<HTMLAnchorElement> & { href: string }
+
+export const SmartLink = forwardRef<HTMLAnchorElement, Props>(function SmartLink({ href, ...rest }, ref) {
+  if (isSpaPath(href)) return <Link ref={ref} to={href} {...rest} />
+  const external = /^https?:\/\//.test(href)
+  return <a ref={ref} href={href} {...(external ? { target: '_blank', rel: 'noopener noreferrer' } : {})} {...rest} />
+})

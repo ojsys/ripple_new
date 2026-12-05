@@ -1,0 +1,84 @@
+# StartUpRipple Frontend Revamp: React SPA served by Django
+
+## Goals
+- Replace the Bootstrap/Material Django templates with a modern, consistent React UI.
+- Keep Django as the single deployable: it serves the API, the SPA shell, admin, emails, and Paystack callbacks.
+- Ship in stages. Every phase is deployable, and pages that haven't moved yet keep working.
+
+## Architecture
+
+| Concern | Choice | Why |
+|---|---|---|
+| Build | **Vite + React 18 + TypeScript** in `frontend/` | Fast builds and HMR, typed API contracts |
+| Styling | **Tailwind CSS v4** with our own component kit (`src/components/ui`) | One design system, no Bootstrap |
+| Routing | **React Router** (browser history) | Clean URLs that match today's Django URLs, so links and SEO stay the same |
+| Data | **TanStack Query** + a small `fetch` wrapper (CSRF-aware) | Caching, loading and error states |
+| API | **Django REST Framework** at `/api/v1/…` in a new `apps.api` app | Serializers and permissions for about 100 endpoints |
+| Auth | **Django session cookie + CSRF**, same origin | No tokens, and it works with impersonation, admin and the existing login |
+| Serving | `spa` view renders `templates/spa.html`, which injects Vite manifest assets plus bootstrapped JSON (user, site settings) | One request to first paint |
+| Deploy | `npm run build` outputs to `static/spa/` (committed) → `collectstatic` → WhiteNoise | Passenger/cPanel needs no Node on the server |
+| Dev | `npm run dev` (Vite :5173) + `runserver` (:8000). `spa.html` loads from Vite when `VITE_DEV=1` | HMR during development |
+
+### Migration strategy (strangler pattern)
+- Each migrated URL is routed to `spa_view` in `ripple/urls.py`, ahead of the legacy view. Routes that aren't migrated yet keep their Django templates.
+- Inside React, links to migrated pages use `<Link>`. Links to legacy pages use plain `<a href>`, which does a full page load.
+- Paystack flows stay server-side: React calls `POST /api/v1/.../initialize`, then redirects to `authorization_url`. The existing Django callbacks verify the payment, then redirect back into an SPA route.
+- `ProfileCompletionMiddleware` returns a JSON 403 `{code: "profile_incomplete"}` for `/api/` instead of a redirect.
+- SEO: `spa_view` renders per-route `<title>`/OG meta on the server for public pages (home, project detail).
+- Admin (Jazzmin), email templates and file exports stay in Django.
+
+### Images
+Free stock photos (Unsplash license) live in `frontend/src/assets/stock/`. They are placeholders and can be replaced 1:1. When CMS images exist (hero background, project images, etc.), those take precedence.
+
+## Phases
+
+| # | Scope | Pages |
+|---|---|---|
+| **0** | Foundation | Vite/React/TS/Tailwind scaffold, Django integration (spa view, manifest tag, dev HMR), DRF + `apps.api`, design tokens and UI kit, app shell (nav, footer, announcement bar, impersonation banner), auth context |
+| **1** | Public discovery | Home, Projects list, Ventures list, Project/Venture detail, About |
+| **2** | Auth & onboarding | Login, Signup, Password reset (4 pages), Email verification, Complete profile, Registration payment |
+| **3** | Backer flows | Pledge/donate (Paystack), Investment proposal, My donations, My investments, Investment detail/refund |
+| **4** | Founder | Dashboard, Create/Edit project (multi-step with uploads), My projects/ventures, Rewards/Updates, Pending investments, Withdrawals (request/list/detail) |
+| **5** | SRT partner portal | Partner dashboard, Become partner, Buy tokens, Withdraw, Ventures, Invest/Modify, Investments, Transactions (exports stay Django), Partner profile |
+| **6** | Content & programs | Contact, Legal pages, Team, Testimonials, Incubator (page/apply/thank-you), Sponsorship, LMS (home/dashboard/module/lesson/deliverables) |
+| **7** | Staff | Superadmin analytics, SRT analytics, Pending purchases, Founder withdrawal sync |
+| **8** | Cleanup | Remove dead templates and Bootstrap/crispy, 404/500 in React, performance (code splitting, image sizes), accessibility pass |
+
+## Phase checklist
+Each phase follows the same steps:
+1. Build API endpoints and serializers, with tests.
+2. Build the React pages.
+3. Switch the URLs to `spa_view`.
+4. Click through manually against the dev DB.
+5. Build and commit `static/spa/`.
+
+## Development workflow
+
+```bash
+# one-time
+cd frontend && npm install
+
+# day-to-day: two terminals
+echo "VITE_DEV_SERVER=http://localhost:5173" >> .env     # use Vite + hot reload
+DJANGO_SETTINGS_MODULE=ripple.settings.development env/bin/python manage.py runserver
+cd frontend && npm run dev
+
+# before committing / deploying (remove VITE_DEV_SERVER from .env to test the built bundle)
+cd frontend && npm run build        # writes static/spa/ — commit it
+```
+
+Always open the site through Django (`localhost:8000`), never through `:5173`, so the session cookie, CSRF and the bootstrapped state all work.
+
+**Adding a page to the SPA:**
+1. Add the API view to `apps/api/views.py` and `apps/api/urls.py`, with tests in `apps/api/tests.py`.
+2. Add the path to `spa_urlpatterns` in `ripple/urls.py`.
+3. Add the route to `frontend/src/App.tsx`.
+4. Add the pattern to `SPA_PATTERNS` in `frontend/src/components/ui/SmartLink.tsx`.
+5. Optionally, add server-rendered meta in `apps/core/spa.py`.
+
+**Deploying:** run `pip install -r requirements.txt` (adds `djangorestframework`), then `collectstatic` as usual. The server doesn't need Node.
+
+## Status
+- [x] Phase 0: Foundation
+- [x] Phase 1: Home, Projects, Ventures, Project/Venture detail, About (Contact, Incubator, Sponsorship and legal pages move in Phase 6)
+- [ ] Phase 2: Auth & onboarding

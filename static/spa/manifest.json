@@ -1,0 +1,63 @@
+{
+  "src/assets/stock/accelerator-cohort.jpg": {
+    "file": "assets/accelerator-cohort-Cag0Be7v.jpg",
+    "src": "src/assets/stock/accelerator-cohort.jpg"
+  },
+  "src/assets/stock/agri-founder.jpg": {
+    "file": "assets/agri-founder-MY0YKHMc.jpg",
+    "src": "src/assets/stock/agri-founder.jpg"
+  },
+  "src/assets/stock/builder.jpg": {
+    "file": "assets/builder-DUMM6E2E.jpg",
+    "src": "src/assets/stock/builder.jpg"
+  },
+  "src/assets/stock/founder-laptop.jpg": {
+    "file": "assets/founder-laptop-DTAevBDt.jpg",
+    "src": "src/assets/stock/founder-laptop.jpg"
+  },
+  "src/assets/stock/hero-founders.jpg": {
+    "file": "assets/hero-founders-Cu90hQ5j.jpg",
+    "src": "src/assets/stock/hero-founders.jpg"
+  },
+  "src/assets/stock/lagos-skyline.jpg": {
+    "file": "assets/lagos-skyline-B7GioLBf.jpg",
+    "src": "src/assets/stock/lagos-skyline.jpg"
+  },
+  "src/assets/stock/night-bridge.jpg": {
+    "file": "assets/night-bridge-Ce0aNDg0.jpg",
+    "src": "src/assets/stock/night-bridge.jpg"
+  },
+  "src/assets/stock/portrait-1.jpg": {
+    "file": "assets/portrait-1-AQZumHFW.jpg",
+    "src": "src/assets/stock/portrait-1.jpg"
+  },
+  "src/assets/stock/portrait-2.jpg": {
+    "file": "assets/portrait-2-B9nJMwyW.jpg",
+    "src": "src/assets/stock/portrait-2.jpg"
+  },
+  "src/assets/stock/team.jpg": {
+    "file": "assets/team-CoxOOIFm.jpg",
+    "src": "src/assets/stock/team.jpg"
+  },
+  "src/main.tsx": {
+    "file": "assets/main-D0Wg70VJ.js",
+    "name": "main",
+    "src": "src/main.tsx",
+    "isEntry": true,
+    "css": [
+      "assets/main-BppKoGAg.css"
+    ],
+    "assets": [
+      "assets/hero-founders-Cu90hQ5j.jpg",
+      "assets/founder-laptop-DTAevBDt.jpg",
+      "assets/accelerator-cohort-Cag0Be7v.jpg",
+      "assets/lagos-skyline-B7GioLBf.jpg",
+      "assets/agri-founder-MY0YKHMc.jpg",
+      "assets/builder-DUMM6E2E.jpg",
+      "assets/team-CoxOOIFm.jpg",
+      "assets/night-bridge-Ce0aNDg0.jpg",
+      "assets/portrait-1-AQZumHFW.jpg",
+      "assets/portrait-2-B9nJMwyW.jpg"
+    ]
+  }
+}
