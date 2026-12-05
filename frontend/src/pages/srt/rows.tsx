@@ -10,7 +10,7 @@ export function InvestmentRow({ inv }: { inv: SrtInvestment }) {
   return (
     <li>
       <Link to={`/srt/investments/${inv.reference}/`} className="flex items-center gap-4 px-5 py-4 transition hover:bg-ink-50/60">
-        <img src={t.image || fallbackFor(t.id ?? 0)} alt="" className="size-12 shrink-0 rounded-xl object-cover" />
+        <img loading="lazy" decoding="async" src={t.image || fallbackFor(t.id ?? 0)} alt="" className="size-12 shrink-0 rounded-xl object-cover" />
         <div className="min-w-0 flex-1">
           <p className="truncate font-semibold text-ink-950">{t.title}</p>
           <p className="text-xs text-ink-500">

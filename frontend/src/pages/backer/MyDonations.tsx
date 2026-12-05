@@ -40,7 +40,7 @@ export default function MyDonations() {
             {data.results.map((d) => (
               <li key={d.id}>
                 <Link to={`/projects/${d.project.slug}/`} className="group flex flex-col gap-4 rounded-3xl bg-white p-4 ring-1 ring-ink-100 transition hover:shadow-card sm:flex-row sm:items-center sm:p-5">
-                  <img src={d.project.image || fallbackFor(d.id)} alt="" className="h-36 w-full rounded-2xl object-cover sm:size-20" />
+                  <img loading="lazy" decoding="async" src={d.project.image || fallbackFor(d.id)} alt="" className="h-36 w-full rounded-2xl object-cover sm:size-20" />
                   <div className="min-w-0 flex-1">
                     <p className="truncate font-bold text-ink-950 group-hover:text-brand-700">{d.project.title}</p>
                     <div className="mt-1.5 flex flex-wrap items-center gap-2 text-xs text-ink-500">

@@ -45,7 +45,7 @@ export default function BecomePartner() {
   return (
     <>
       <section className="relative overflow-hidden bg-ink-950">
-        <img src={stock.lagos} alt="" className="absolute inset-0 size-full object-cover opacity-25" />
+        <img fetchPriority="high" src={stock.lagos} alt="" className="absolute inset-0 size-full object-cover opacity-25" />
         <div className="absolute inset-0 bg-gradient-to-r from-ink-950 via-ink-950/90 to-ink-950/40" />
         <div className="container-page relative grid gap-12 py-20 lg:grid-cols-[1.2fr_1fr] lg:items-center lg:py-28">
           <div>

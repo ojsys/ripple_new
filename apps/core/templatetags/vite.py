@@ -44,5 +44,10 @@ def vite_assets():
     css = format_html_join(
         '', '<link rel="stylesheet" href="{}">', ((static(f'spa/{c}'),) for c in chunk.get('css', []))
     )
+    # Preload the chunks the entry imports (the vendor chunk) so they download in parallel.
+    preload = format_html_join(
+        '', '<link rel="modulepreload" href="{}">',
+        ((static(f"spa/{_manifest()[name]['file']}"),) for name in chunk.get('imports', []) if name in _manifest()),
+    )
     js = format_html('<script type="module" src="{}"></script>', static(f"spa/{chunk['file']}"))
-    return mark_safe(css + js)
+    return mark_safe(css + preload + js)

@@ -116,7 +116,7 @@ export function Footer() {
         </div>
         {columns.map((col) => (
           <div key={col.title} className="lg:col-span-2">
-            <h3 className="text-sm font-semibold text-white">{col.title}</h3>
+            <h2 className="text-sm font-semibold text-white">{col.title}</h2>
             <ul className="mt-4 space-y-3 text-sm">
               {col.links.map((l) => (
                 <li key={l.label}><SmartLink href={l.href} className="transition hover:text-white">{l.label}</SmartLink></li>
@@ -125,7 +125,7 @@ export function Footer() {
           </div>
         ))}
         <div className="lg:col-span-2">
-          <h3 className="text-sm font-semibold text-white">Newsletter</h3>
+          <h2 className="text-sm font-semibold text-white">Newsletter</h2>
           <p className="mt-4 text-sm text-ink-400">Funding opportunities and founder stories, monthly.</p>
           <div className="mt-4"><NewsletterForm stacked /></div>
         </div>

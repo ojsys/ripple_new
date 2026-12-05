@@ -1,36 +1,12 @@
-from django.shortcuts import render, redirect
 from django.contrib import messages
-from .models import SponsorshipPage, SponsorshipTier
-from .forms import SponsorshipInquiryForm
-
-
-def sponsorship_page(request):
-    page = SponsorshipPage.load()
-    tiers = SponsorshipTier.objects.filter(is_active=True)
-    form = SponsorshipInquiryForm()
-    return render(request, 'sponsorship/sponsorship_page.html', {
-        'page': page,
-        'tiers': tiers,
-        'form': form,
-    })
+from django.shortcuts import redirect
 
 
 def submit_inquiry(request):
-    if request.method != 'POST':
-        return redirect('sponsorship:sponsorship_page')
-    form = SponsorshipInquiryForm(request.POST)
-    if form.is_valid():
-        form.save()
-        return redirect('sponsorship:thank_you')
-    page = SponsorshipPage.load()
-    tiers = SponsorshipTier.objects.filter(is_active=True)
-    messages.error(request, "Please correct the errors below.")
-    return render(request, 'sponsorship/sponsorship_page.html', {
-        'page': page,
-        'tiers': tiers,
-        'form': form,
-    })
-
-
-def thank_you(request):
-    return render(request, 'sponsorship/thank_you.html')
+    """
+    Retired: the sponsorship form posts to /api/v1/programs/sponsorship/, which has spam
+    protection. A form from a page cached before the change lands here; send it back.
+    """
+    if request.method == 'POST':
+        messages.info(request, 'This page has been updated. Please send your enquiry again.')
+    return redirect('sponsorship:sponsorship_page')

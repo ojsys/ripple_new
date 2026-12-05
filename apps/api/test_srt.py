@@ -8,7 +8,7 @@ from django.utils import timezone
 
 from apps.projects.models import Project
 from apps.srt import services
-from apps.srt.models import PartnerCapitalAccount, SRTTransaction, TokenPurchaseIntent, TokenWithdrawal, VentureInvestment
+from apps.srt.models import TokenPurchaseIntent, TokenWithdrawal, VentureInvestment
 
 from .tests import make_user
 
@@ -99,14 +99,6 @@ class AccountingTests(SrtBase):
                                        bank_name='gtbank', account_number='0123456789', account_name='P')
         with self.assertRaisesMessage(services.SRTError, '50.00 SRT available'):
             services.invest(user=self.partner, project=self.venture, amount=D('100'))
-
-    def test_legacy_modify_view_uses_fixed_accounting(self):
-        inv = services.invest(user=self.partner, project=self.venture, amount=D('100'))
-        r = self.client.post(f'/srt/investments/{inv.reference}/modify/', {
-            'action': 'full_withdraw', 'reason': 'personal', 'confirm': 'on',
-        })
-        self.assertEqual(r.status_code, 302)
-        self.assertEqual(self.reload().token_balance, D('490'))
 
 
 class PartnerApiTests(SrtBase):
@@ -217,8 +209,8 @@ class SrtRoutingTests(SrtBase):
         with self.settings(VITE_DEV_SERVER='http://localhost:5173'):
             self.assertContains(self.client.get(f'/srt/projects/{self.venture.id}/invest/'), 'Invest SRT in Solar Grid')
 
-    def test_legacy_invest_post_still_works(self):
-        r = self.client.post(f'/srt/projects/{self.venture.id}/invest/', {'amount': '25'})
-        self.assertEqual(r.status_code, 302)
-        self.assertEqual(self.reload().locked_tokens, D('25'))
-        self.assertTrue(SRTTransaction.objects.filter(account=self.account, transaction_type='investment').exists())
+    def test_old_cached_form_post_is_sent_back_not_processed(self):
+        url = f'/srt/projects/{self.venture.id}/invest/'
+        r = self.client.post(url, {'amount': '25'})
+        self.assertRedirects(r, url, fetch_redirect_response=False)
+        self.assertEqual(self.reload().locked_tokens, D('0'))

@@ -19,7 +19,7 @@ export function ListingRow({ item: l }: { item: ListingRowData }) {
   return (
     <li className="rounded-3xl bg-white p-4 ring-1 ring-ink-100 sm:p-5">
       <div className="flex flex-col gap-4 md:flex-row md:items-center">
-        <img src={l.image || fallbackFor(l.id)} alt="" className="h-36 w-full rounded-2xl object-cover md:size-20" />
+        <img loading="lazy" decoding="async" src={l.image || fallbackFor(l.id)} alt="" className="h-36 w-full rounded-2xl object-cover md:size-20" />
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
             <Badge tone={venture ? 'venture' : 'neutral'}>{venture ? 'Venture' : 'Project'}</Badge>

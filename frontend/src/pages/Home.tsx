@@ -40,7 +40,7 @@ function Hero({ data }: { data?: HomeData }) {
   return (
     <section className="relative isolate overflow-hidden bg-ink-950">
       <img
-        src={hero?.background || stock.heroFounders} alt=""
+        fetchPriority="high" src={hero?.background || stock.heroFounders} alt=""
         className="absolute inset-0 -z-20 size-full object-cover object-[center_30%] opacity-60"
       />
       <div aria-hidden className="absolute inset-0 -z-10 bg-gradient-to-r from-ink-950 via-ink-950/85 to-ink-950/30" />
@@ -384,7 +384,7 @@ export function Testimonials({ data }: { data: { title: string; subtitle: string
             <Quote className="size-10 text-brand-400" />
             <blockquote className="mt-6 flex-1 text-xl leading-relaxed text-ink-100 lg:text-2xl">“{first.content}”</blockquote>
             <figcaption className="mt-8 flex items-center gap-4">
-              <img src={first.image || fallbacks[0]} alt="" className="size-14 rounded-full object-cover ring-2 ring-white/20" />
+              <img loading="lazy" decoding="async" src={first.image || fallbacks[0]} alt="" className="size-14 rounded-full object-cover ring-2 ring-white/20" />
               <div>
                 <p className="font-semibold">{first.name}</p>
                 <p className="text-sm text-ink-400">{[first.position, first.company].filter(Boolean).join(', ')}</p>
@@ -398,7 +398,7 @@ export function Testimonials({ data }: { data: { title: string; subtitle: string
               </div>
               <blockquote className="mt-4 flex-1 leading-relaxed text-ink-700">“{t.content}”</blockquote>
               <figcaption className="mt-6 flex items-center gap-3">
-                <img src={t.image || fallbacks[(i + 1) % 2]} alt="" className="size-10 rounded-full object-cover" />
+                <img loading="lazy" decoding="async" src={t.image || fallbacks[(i + 1) % 2]} alt="" className="size-10 rounded-full object-cover" />
                 <div>
                   <p className="text-sm font-semibold text-ink-950">{t.name}</p>
                   <p className="text-xs text-ink-500">{[t.position, t.company].filter(Boolean).join(', ')}</p>
@@ -421,7 +421,7 @@ function Partners({ data }: { data: HomeData['partners'] }) {
         <p className="text-center text-sm font-semibold uppercase tracking-[0.14em] text-ink-500">{data.title}</p>
         <div className="mt-10 flex flex-wrap items-center justify-center gap-x-14 gap-y-8">
           {data.items.map((p) => {
-            const img = p.logo && <img src={p.logo} alt={p.name} className="h-10 w-auto object-contain opacity-60 grayscale transition hover:opacity-100 hover:grayscale-0" />
+            const img = p.logo && <img loading="lazy" decoding="async" src={p.logo} alt={p.name} className="h-10 w-auto object-contain opacity-60 grayscale transition hover:opacity-100 hover:grayscale-0" />
             return p.url ? <a key={p.name} href={p.url} target="_blank" rel="noopener noreferrer">{img}</a> : <span key={p.name}>{img}</span>
           })}
         </div>

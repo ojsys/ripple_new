@@ -4,9 +4,7 @@ Management command to clean up expired pending registrations.
 from django.core.management.base import BaseCommand
 from django.utils import timezone
 
-# Note: This import will change after full restructuring
-# from apps.accounts.models import PendingRegistration
-from projects.models import PendingRegistration
+from apps.accounts.models import PendingRegistration
 
 
 class Command(BaseCommand):

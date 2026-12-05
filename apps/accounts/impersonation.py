@@ -3,7 +3,7 @@ Superuser impersonation ("log in as") for support.
 
 A superuser starts impersonating from the user admin (confirm page → POST).
 Their own user id is kept in the session under IMPERSONATOR_SESSION_KEY so the
-red banner in base.html can show it and stop_impersonation can switch back.
+React app can show the red banner and stop_impersonation can switch back.
 Every start/stop is written to the admin history (LogEntry) for an audit trail.
 """
 import logging

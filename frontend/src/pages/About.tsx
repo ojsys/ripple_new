@@ -17,7 +17,7 @@ export default function About() {
   return (
     <>
       <section className="relative isolate overflow-hidden bg-ink-950">
-        <img src={page?.image || stock.accelerator} alt="" className="absolute inset-0 -z-20 size-full object-cover opacity-40" />
+        <img fetchPriority="high" src={page?.image || stock.accelerator} alt="" className="absolute inset-0 -z-20 size-full object-cover opacity-40" />
         <div aria-hidden className="absolute inset-0 -z-10 bg-gradient-to-t from-ink-950 via-ink-950/70 to-ink-950/30" />
         <div className="container-page py-28 text-center lg:py-36">
           <p className="text-sm font-semibold uppercase tracking-[0.14em] text-brand-300">About us</p>

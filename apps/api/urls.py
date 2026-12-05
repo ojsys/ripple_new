@@ -1,6 +1,6 @@
 from django.urls import path
 
-from . import auth_views, backer_views, content_views, founder_views, lms_views, srt_views, staff_views, views
+from . import account_views, auth_views, backer_views, content_views, founder_views, lms_views, srt_views, staff_views, views
 
 app_name = 'api'
 
@@ -78,4 +78,8 @@ urlpatterns = [
     path('auth/password-reset/', auth_views.password_reset, name='password_reset'),
     path('auth/password-reset/<uidb64>/<token>/', auth_views.password_reset_confirm, name='password_reset_confirm'),
     path('auth/complete-profile/', auth_views.complete_profile, name='complete_profile'),
+    path('account/', account_views.account, name='account'),
+    path('account/avatar/', account_views.avatar, name='account_avatar'),
+    path('account/password/', account_views.change_password, name='account_password'),
+    path('account/verify-email/', account_views.resend_verification, name='account_verify_email'),
 ]

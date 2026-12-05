@@ -63,18 +63,6 @@ class AccessTests(StaffBase):
         self.client.logout()
         self.assertTrue(self.client.get(pages[0])['Location'].startswith('/accounts/login/'))
 
-    def test_legacy_templates_still_render(self):
-        # The numbers moved to apps.core.analytics; the old views must still build their context.
-        from apps.core import views
-        from django.test import RequestFactory
-        for view in (views.analytics_dashboard, views.srt_analytics):
-            request = RequestFactory().get('/')
-            request.user = self.staff
-            with mock.patch('apps.core.views.render') as render:
-                view(request)
-            context = render.call_args.args[2]
-            self.assertIsInstance(context[[k for k in context if k.endswith('_chart')][0]], str)
-
 
 class AnalyticsTests(StaffBase):
     def test_srt_revenue_counts_successful_purchases(self):

@@ -71,7 +71,7 @@ class TeamAndLegalTests(TestCase):
         TeamMember.objects.create(name='Ada', position='CEO', bio='<p>Hi</p><script>x()</script>')
         self.assertEqual(self.client.get('/api/v1/content/team/').json()['results'][0]['bio'], '<p>Hi</p>')
 
-    def test_legal_page_spa_or_placeholder(self):
+    def test_legal_page_spa_or_404(self):
         LegalPage.objects.create(page_type='privacy_policy', title='Privacy', content='<h2>One</h2><img src=x onerror=alert(1)>')
         data = self.client.get('/api/v1/content/legal/privacy_policy/').json()
         self.assertEqual(data['content'], '<h2>One</h2><img src="x">')
@@ -81,8 +81,8 @@ class TeamAndLegalTests(TestCase):
             r = self.client.get('/cms/privacy-policy/')
             self.assertContains(r, 'id="ripple-bootstrap"')
             self.assertContains(r, '<title>Privacy · StartUpRipple</title>', html=False)
-            # Not in the CMS: the legacy placeholder template still renders.
-            self.assertNotContains(self.client.get('/cms/cookie-policy/'), 'id="ripple-bootstrap"')
+            # Not in the CMS: a real 404 (the old placeholder templates are gone).
+            self.assertEqual(self.client.get('/cms/cookie-policy/').status_code, 404)
         self.assertEqual(self.client.get('/cms/legal/nonsense/').status_code, 404)
 
     def test_legal_type_migration(self):

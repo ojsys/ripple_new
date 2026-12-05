@@ -3,26 +3,19 @@ import { AppShell } from '@/components/layout/AppShell'
 import Home from '@/pages/Home'
 import ProjectList from '@/pages/ProjectList'
 import ProjectDetail from '@/pages/ProjectDetail'
-import About from '@/pages/About'
 import NotFound from '@/pages/NotFound'
 import { AuthLayout } from '@/components/layout/AuthLayout'
-import Login from '@/pages/auth/Login'
-import Signup from '@/pages/auth/Signup'
-import {
-  PasswordResetComplete, PasswordResetConfirm, PasswordResetDone, PasswordResetRequest,
-} from '@/pages/auth/PasswordReset'
-import RegistrationPayment from '@/pages/auth/RegistrationPayment'
-import CompleteProfile from '@/pages/auth/CompleteProfile'
-/** Route-level code splitting: founder pages (and the rich-text editor) load on demand. */
+/**
+ * Route-level code splitting. Only the pages most visitors land on (home, listings, a project) ship
+ * in the main bundle; everything else, and the rich-text editor, loads when first visited.
+ */
 const page = (load: () => Promise<{ default: React.ComponentType }>) => async () => ({ Component: (await load()).default })
+const named = <M,>(load: () => Promise<M>, pick: (m: M) => React.ComponentType) => page(async () => ({ default: pick(await load()) }))
+const passwordReset = () => import('@/pages/auth/PasswordReset')
 
 import { RequireAuth } from '@/components/RequireAuth'
-import Checkout from '@/pages/backer/Checkout'
-import MyDonations from '@/pages/backer/MyDonations'
-import MyInvestments from '@/pages/backer/MyInvestments'
 import { RequirePartner } from '@/pages/srt/RequirePartner'
 import { RequireStaff } from '@/components/RequireStaff'
-import ThankYou from '@/pages/programs/ThankYou'
 
 // Keep in sync with spa_urlpatterns in ripple/urls.py and SPA_PATTERNS in components/ui/SmartLink.tsx.
 const router = createBrowserRouter([
@@ -33,16 +26,18 @@ const router = createBrowserRouter([
       { path: '/projects', element: <ProjectList key="project" type="project" /> },
       { path: '/ventures', element: <ProjectList key="venture" type="venture" /> },
       { path: '/projects/:slug', element: <ProjectDetail /> },
-      { path: '/about', element: <About /> },
-      { path: '/cms/about', element: <About /> },
+      { path: '/about', lazy: page(() => import('@/pages/About')) },
+      { path: '/cms/about', lazy: page(() => import('@/pages/About')) },
       {
         element: <RequireAuth />,
         children: [
-          { path: '/projects/:projectId/pledge', element: <Checkout /> },
-          { path: '/projects/:projectId/invest', element: <Checkout /> },
-          { path: '/my-donations', element: <MyDonations /> },
-          { path: '/my-investments', element: <MyInvestments /> },
+          { path: '/projects/:projectId/pledge', lazy: page(() => import('@/pages/backer/Checkout')) },
+          { path: '/projects/:projectId/invest', lazy: page(() => import('@/pages/backer/Checkout')) },
+          { path: '/my-donations', lazy: page(() => import('@/pages/backer/MyDonations')) },
+          { path: '/my-investments', lazy: page(() => import('@/pages/backer/MyInvestments')) },
           { path: '/accounts/dashboard', lazy: page(() => import('@/pages/Dashboard')) },
+          { path: '/accounts/profile', lazy: page(() => import('@/pages/account/Account')) },
+          { path: '/accounts/edit-profile', lazy: page(() => import('@/pages/account/Account')) },
           { path: '/my-projects', lazy: page(() => import('@/pages/founder/MyListings')) },
           { path: '/projects/create', lazy: page(() => import('@/pages/founder/ListingForm')) },
           { path: '/projects/:projectId/edit', lazy: page(() => import('@/pages/founder/ListingForm')) },
@@ -93,9 +88,9 @@ const router = createBrowserRouter([
       )),
       { path: '/incubator', lazy: page(() => import('@/pages/programs/Incubator')) },
       { path: '/incubator/apply', lazy: page(() => import('@/pages/programs/IncubatorApply')) },
-      { path: '/incubator/thank-you', element: <ThankYou kind="incubator" /> },
+      { path: '/incubator/thank-you', lazy: named(() => import('@/pages/programs/ThankYou'), (m) => () => <m.default kind="incubator" />) },
       { path: '/sponsorship', lazy: page(() => import('@/pages/programs/Sponsorship')) },
-      { path: '/sponsorship/thank-you', element: <ThankYou kind="sponsorship" /> },
+      { path: '/sponsorship/thank-you', lazy: named(() => import('@/pages/programs/ThankYou'), (m) => () => <m.default kind="sponsorship" />) },
       { path: '/lms', lazy: page(() => import('@/pages/lms/LmsHome')) },
       { path: '*', element: <NotFound /> },
     ],
@@ -104,14 +99,14 @@ const router = createBrowserRouter([
     path: '/accounts',
     element: <AuthLayout />,
     children: [
-      { path: 'login', element: <Login /> },
-      { path: 'signup', element: <Signup /> },
-      { path: 'password_reset', element: <PasswordResetRequest /> },
-      { path: 'password_reset/done', element: <PasswordResetDone /> },
-      { path: 'reset/:uidb64/:token', element: <PasswordResetConfirm /> },
-      { path: 'reset/done', element: <PasswordResetComplete /> },
-      { path: 'registration-payment', element: <RegistrationPayment /> },
-      { path: 'complete-profile', element: <CompleteProfile /> },
+      { path: 'login', lazy: page(() => import('@/pages/auth/Login')) },
+      { path: 'signup', lazy: page(() => import('@/pages/auth/Signup')) },
+      { path: 'password_reset', lazy: named(passwordReset, (m) => m.PasswordResetRequest) },
+      { path: 'password_reset/done', lazy: named(passwordReset, (m) => m.PasswordResetDone) },
+      { path: 'reset/:uidb64/:token', lazy: named(passwordReset, (m) => m.PasswordResetConfirm) },
+      { path: 'reset/done', lazy: named(passwordReset, (m) => m.PasswordResetComplete) },
+      { path: 'registration-payment', lazy: page(() => import('@/pages/auth/RegistrationPayment')) },
+      { path: 'complete-profile', lazy: page(() => import('@/pages/auth/CompleteProfile')) },
     ],
   },
 ])

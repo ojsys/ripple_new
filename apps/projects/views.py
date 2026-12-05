@@ -1,81 +1,14 @@
-from django.shortcuts import render, redirect, get_object_or_404
+from django.shortcuts import redirect, get_object_or_404
 from django.contrib.auth.decorators import login_required
 from django.contrib import messages
-from django.db.models import Q
-from django.utils import timezone
-from django.core.paginator import Paginator
 from django.http import JsonResponse
 from django.conf import settings
-from django.urls import reverse
 import requests
-import uuid
 
-from .models import Project, Category, FundingType, Reward, Update, Donation, PaymentAttempt
+from .models import Project, Category, FundingType, Donation, PaymentAttempt
 from . import services as payment_services
-from .forms import ProjectForm, RewardForm, RewardFormSet, UpdateForm, DonationForm, InvestmentForm
-from apps.funding.models import Investment, InvestmentTerm, InvestorEscrowBalance
-from apps.cms.models import (
-    HeroSlider, Testimonial, HomePage, PartnerLogo,
-    SiteSettings, Announcement, NewsletterSubscriber, AcceleratorGalleryImage,
-    AlumniFounder
-)
-
-
-def home(request):
-    """Homepage view with featured projects and CMS content."""
-    # Load CMS content
-    homepage = HomePage.load()
-    site_settings = SiteSettings.load() if SiteSettings.objects.exists() else None
-
-    # Get active announcements
-    from django.utils import timezone
-    announcements = Announcement.objects.filter(
-        is_active=True,
-        start_date__lte=timezone.now(),
-        end_date__gte=timezone.now()
-    )
-
-    # Featured projects (sync funding amounts) - separate by listing type
-    featured_projects = Project.objects.filter(status='approved', listing_type='project').order_by('-created_at')[:6]
-    for project in featured_projects:
-        project.recalculate_funding()
-
-    # Featured ventures
-    featured_ventures = Project.objects.filter(status='approved', listing_type='venture').order_by('-created_at')[:6]
-
-    # Testimonials
-    testimonials = Testimonial.objects.filter(is_active=True)[:6]
-
-    # Partner logos
-    partner_logos = PartnerLogo.objects.filter(is_active=True)
-
-    # Categories for navigation
-    categories = Category.objects.all()
-
-    # Hero sliders (if using slider instead of static hero)
-    sliders = HeroSlider.objects.filter(is_active=True)
-
-    # Accelerator gallery images
-    accelerator_gallery = homepage.accelerator_gallery.all() if homepage else []
-
-    # LaunchPadi alumni founders
-    alumni_founders = AlumniFounder.objects.filter(is_active=True)[:8]
-
-    context = {
-        'homepage': homepage,
-        'site_settings': site_settings,
-        'announcements': announcements,
-        'featured_projects': featured_projects,
-        'featured_ventures': featured_ventures,
-        'testimonials': testimonials,
-        'partner_logos': partner_logos,
-        'categories': categories,
-        'sliders': sliders,
-        'how_it_works_steps': homepage.how_it_works_steps.all() if homepage else [],
-        'accelerator_gallery': accelerator_gallery,
-        'alumni_founders': alumni_founders,
-    }
-    return render(request, 'home.html', context)
+from apps.funding.models import Investment
+from apps.cms.models import NewsletterSubscriber
 
 
 def subscribe_newsletter(request):
@@ -93,210 +26,10 @@ def subscribe_newsletter(request):
     return redirect('projects:home')
 
 
-def project_list(request):
-    """List all approved projects/ventures with filtering and pagination."""
-    # Determine listing type: from URL path or query parameter
-    if request.path.rstrip('/').endswith('ventures'):
-        listing_type = 'venture'
-    else:
-        listing_type = request.GET.get('type', 'project')
-    if listing_type not in ('project', 'venture'):
-        listing_type = 'project'
-
-    projects = Project.objects.filter(status='approved', listing_type=listing_type).order_by('-created_at')
-    categories = Category.objects.all()
-    funding_types = FundingType.objects.all()
-
-    # Filter by category
-    category_name = request.GET.get('category')
-    if category_name:
-        try:
-            category = Category.objects.get(name__iexact=category_name)
-            projects = projects.filter(category=category)
-        except Category.DoesNotExist:
-            # If the category name doesn't exist, just return all projects for now
-            # or handle it as an error/no results.
-            # For this context, we'll just not filter by category.
-            pass
-
-    # Filter by funding type
-    funding_type_id = request.GET.get('funding_type')
-    if funding_type_id:
-        projects = projects.filter(funding_type_id=funding_type_id)
-
-    # Filter by financing type (ventures only)
-    financing_type = request.GET.get('financing_type')
-    if financing_type and listing_type == 'venture':
-        projects = projects.filter(financing_type=financing_type)
-
-    # Search
-    search_query = request.GET.get('q')
-    if search_query:
-        projects = projects.filter(
-            Q(title__icontains=search_query) |
-            Q(description__icontains=search_query) |
-            Q(short_description__icontains=search_query)
-        )
-
-    # Sort
-    sort_by = request.GET.get('sort', 'newest')
-    if sort_by == 'newest':
-        projects = projects.order_by('-created_at')
-    elif sort_by == 'oldest':
-        projects = projects.order_by('created_at')
-    elif sort_by == 'most_funded':
-        projects = projects.order_by('-amount_raised')
-    elif sort_by == 'ending_soon':
-        projects = projects.filter(deadline__gt=timezone.now()).order_by('deadline')
-
-    # Pagination
-    paginator = Paginator(projects, 12)
-    page_number = request.GET.get('page')
-    page_obj = paginator.get_page(page_number)
-
-    # Sync funding amounts for projects on this page
-    for project in page_obj:
-        project.recalculate_funding()
-
-    context = {
-        'page_obj': page_obj,
-        'projects': page_obj,
-        'categories': categories,
-        'funding_types': funding_types,
-        'current_category': category_name,
-        'current_funding_type': funding_type_id,
-        'current_financing_type': financing_type,
-        'search_query': search_query,
-        'sort_by': sort_by,
-        'listing_type': listing_type,
-    }
-    return render(request, 'projects/project_list.html', context)
-
-
 def project_detail_by_id(request, project_id):
     """Redirect legacy numeric URLs to slug-based URLs."""
     project = get_object_or_404(Project, id=project_id)
     return redirect('projects:project_detail', slug=project.slug, permanent=True)
-
-
-def project_detail(request, slug):
-    """Display project details."""
-    project = get_object_or_404(Project, slug=slug)
-
-    # Sync amount_raised from actual completed donations
-    project.recalculate_funding()
-
-    # Calculate percent funded (now uses the accurate amount_raised)
-    percent_funded = project.get_percent_funded()
-
-    # Initialize forms based on listing type and funding type
-    pledge_form = None
-    investment_form = None
-
-    if project.is_venture:
-        # Ventures always show investment form
-        investment_form = InvestmentForm(project=project)
-    elif project.funding_type and project.funding_type.name == 'Equity':
-        investment_form = InvestmentForm(project=project)
-    else:
-        # Projects default to donation form
-        pledge_form = DonationForm(project=project)
-
-    # Get unique backers count
-    backers_count = project.get_backers_count()
-
-    # Fetch SRT account for any authenticated user viewing a venture
-    # (founders, investors, partners — anyone with tokens can invest)
-    srt_account = None
-    if request.user.is_authenticated and project.is_venture:
-        from apps.srt.views import get_or_create_capital_account
-        srt_account = get_or_create_capital_account(request.user)
-
-    context = {
-        'project': project,
-        'percent_funded': percent_funded,
-        'pledge_form': pledge_form,
-        'investment_form': investment_form,
-        'backers_count': backers_count,
-        'srt_account': srt_account,
-    }
-    return render(request, 'projects/project_detail.html', context)
-
-
-@login_required
-def create_project(request):
-    """Create a new project (for founders)."""
-    if request.user.user_type != 'founder':
-        messages.error(request, 'Only founders can create projects.')
-        return redirect('projects:project_list')
-
-    # Ensure funding types exist
-    ensure_funding_types_exist()
-
-    if request.method == 'POST':
-        form = ProjectForm(request.POST, request.FILES)
-        reward_formset = RewardFormSet(request.POST, prefix='rewards')
-
-        if form.is_valid() and reward_formset.is_valid():
-            project = form.save(commit=False)
-            project.creator = request.user
-            project.status = 'pending'
-            project.save()
-
-            # Save rewards
-            reward_formset.instance = project
-            reward_formset.save()
-
-            messages.success(request, 'Your project has been submitted for review!')
-            return redirect('projects:my_projects')
-    else:
-        form = ProjectForm()
-        reward_formset = RewardFormSet(prefix='rewards')
-
-    # Get all categories for the add category feature
-    categories = Category.objects.all().order_by('name')
-
-    context = {
-        'form': form,
-        'reward_formset': reward_formset,
-        'title': 'Create Project',
-        'categories': categories,
-    }
-    return render(request, 'projects/project_form.html', context)
-
-
-@login_required
-def edit_project(request, project_id):
-    """Edit an existing project."""
-    project = get_object_or_404(Project, id=project_id, creator=request.user)
-
-    # Ensure funding types exist
-    ensure_funding_types_exist()
-
-    if request.method == 'POST':
-        form = ProjectForm(request.POST, request.FILES, instance=project)
-        reward_formset = RewardFormSet(request.POST, instance=project, prefix='rewards')
-
-        if form.is_valid() and reward_formset.is_valid():
-            form.save()
-            reward_formset.save()
-            messages.success(request, 'Project updated successfully!')
-            return redirect('projects:project_detail', slug=project.slug)
-    else:
-        form = ProjectForm(instance=project)
-        reward_formset = RewardFormSet(instance=project, prefix='rewards')
-
-    # Get all categories for the add category feature
-    categories = Category.objects.all().order_by('name')
-
-    context = {
-        'form': form,
-        'reward_formset': reward_formset,
-        'project': project,
-        'title': 'Edit Project',
-        'categories': categories,
-    }
-    return render(request, 'projects/project_form.html', context)
 
 
 @login_required
@@ -313,150 +46,8 @@ def delete_project(request, project_id):
         project.delete()
         messages.success(request, 'Project deleted successfully.')
         return redirect('projects:my_projects')
-
-    context = {
-        'project': project,
-    }
-    return render(request, 'projects/project_confirm_delete.html', context)
-
-
-@login_required
-def my_projects(request):
-    """List user's own projects and ventures."""
-    all_listings = list(Project.objects.filter(creator=request.user).order_by('-created_at'))
-
-    # Sync funding amounts
-    for project in all_listings:
-        project.recalculate_funding()
-
-    # Separate into projects and ventures
-    projects = [p for p in all_listings if p.listing_type == 'project']
-    ventures = [p for p in all_listings if p.listing_type == 'venture']
-
-    context = {
-        'projects': projects,
-        'ventures': ventures,
-        'all_listings': all_listings,
-    }
-    return render(request, 'projects/my_projects.html', context)
-
-
-@login_required
-def add_reward(request, project_id):
-    """Add a reward to a project."""
-    project = get_object_or_404(Project, id=project_id, creator=request.user)
-
-    if request.method == 'POST':
-        form = RewardForm(request.POST)
-        if form.is_valid():
-            reward = form.save(commit=False)
-            reward.project = project
-            reward.save()
-            messages.success(request, 'Reward added successfully!')
-            return redirect('projects:edit_project', project_id=project.id)
-    else:
-        form = RewardForm()
-
-    context = {
-        'form': form,
-        'project': project,
-    }
-    return render(request, 'projects/reward_form.html', context)
-
-
-@login_required
-def add_update(request, project_id):
-    """Post an update to a project."""
-    project = get_object_or_404(Project, id=project_id, creator=request.user)
-
-    if request.method == 'POST':
-        form = UpdateForm(request.POST)
-        if form.is_valid():
-            update = form.save(commit=False)
-            update.project = project
-            update.save()
-            messages.success(request, 'Update posted successfully!')
-            return redirect('projects:project_detail', slug=project.slug)
-    else:
-        form = UpdateForm()
-
-    context = {
-        'form': form,
-        'project': project,
-    }
-    return render(request, 'projects/update_form.html', context)
-
-
-@login_required
-def make_pledge(request, project_id):
-    """Initialize a donation/pledge to a project."""
-    project = get_object_or_404(Project, id=project_id)
-
-    # Check if project is approved
-    if project.status != 'approved':
-        messages.error(request, 'This project is not yet approved for funding. Please check back later.')
-        return redirect('projects:project_detail', slug=project.slug)
-
-    if project.deadline < timezone.now():
-        messages.error(request, 'This project has ended.')
-        return redirect('projects:project_detail', slug=project.slug)
-
-    # Get pre-populated values from URL parameters
-    initial_data = {}
-    pre_amount = request.GET.get('amount')
-    pre_reward = request.GET.get('reward')
-
-    if pre_amount:
-        try:
-            initial_data['amount'] = float(pre_amount)
-        except (ValueError, TypeError):
-            pass
-
-    if pre_reward:
-        try:
-            initial_data['reward'] = int(pre_reward)
-        except (ValueError, TypeError):
-            pass
-
-    if request.method == 'POST':
-        form = DonationForm(request.POST, project=project)
-        if form.is_valid():
-            try:
-                _, authorization_url = payment_services.start_donation(
-                    project=project,
-                    user=request.user,
-                    amount=form.cleaned_data['amount'],
-                    reward=form.cleaned_data.get('reward'),
-                    message=form.cleaned_data.get('message'),
-                    is_anonymous=form.cleaned_data.get('is_anonymous', False),
-                    callback_url=request.build_absolute_uri(reverse('projects:donation_callback')),
-                )
-            except payment_services.PaystackError as e:
-                if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
-                    return JsonResponse({'error': str(e)}, status=400)
-                messages.error(request, str(e))
-            else:
-                if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
-                    return JsonResponse({'authorization_url': authorization_url})
-                return redirect(authorization_url)
-    else:
-        form = DonationForm(project=project, initial=initial_data)
-
-    # Get selected reward info for display
-    selected_reward = None
-    if pre_reward:
-        try:
-            selected_reward = Reward.objects.get(id=pre_reward, project=project)
-        except Reward.DoesNotExist:
-            pass
-
-    context = {
-        'form': form,
-        'project': project,
-        'selected_reward': selected_reward,
-        'pre_amount': pre_amount,
-    }
-    return render(request, 'projects/make_pledge.html', context)
+    # Deleting lives at the bottom of the listing editor now.
+    return redirect('projects:edit_project', project_id=project.id)
 
 
 def donation_callback(request):
@@ -536,46 +127,6 @@ def donation_callback(request):
     return redirect('projects:project_detail', slug=payment_attempt.project.slug)
 
 
-@login_required
-def investment_proposal(request, project_id):
-    """Collect investment amount and initiate Paystack payment."""
-    project = get_object_or_404(Project, id=project_id)
-
-    if project.status != 'approved':
-        messages.error(request, 'This project is not yet approved for investment. Please check back later.')
-        return redirect('projects:project_detail', slug=project.slug)
-
-    if request.method == 'POST':
-        form = InvestmentForm(request.POST, project=project)
-        if form.is_valid():
-            try:
-                _, authorization_url = payment_services.start_investment(
-                    investment=form.save(commit=False),
-                    project=project,
-                    user=request.user,
-                    callback_url=request.build_absolute_uri(reverse('projects:investment_payment_callback')),
-                )
-            except payment_services.PaystackError as e:
-                if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
-                    return JsonResponse({'error': str(e)}, status=400)
-                messages.error(request, str(e))
-            else:
-                if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
-                    return JsonResponse({'authorization_url': authorization_url})
-                return redirect(authorization_url)
-    else:
-        form = InvestmentForm(project=project)
-
-    escrow = InvestorEscrowBalance.objects.filter(investor=request.user).first()
-
-    context = {
-        'form': form,
-        'project': project,
-        'escrow': escrow,
-    }
-    return render(request, 'projects/investment_form.html', context)
-
-
 def investment_payment_callback(request):
     """Handle Paystack callback after investor completes payment."""
     reference = request.GET.get('reference')
@@ -630,21 +181,6 @@ def investment_payment_callback(request):
 
 
 @login_required
-def pending_investments(request):
-    """Founder view: list pending investments across all their ventures."""
-    my_ventures = Project.objects.filter(creator=request.user, listing_type='venture')
-    pending = Investment.objects.filter(
-        project__in=my_ventures,
-        status='pending_approval',
-    ).select_related('investor', 'project').order_by('-created_at')
-
-    context = {
-        'pending_investments': pending,
-    }
-    return render(request, 'projects/pending_investments.html', context)
-
-
-@login_required
 def approve_investment(request, investment_id):
     """Founder approves a pending investment — funds will be released to founder."""
     investment = get_object_or_404(Investment, id=investment_id)
@@ -689,38 +225,6 @@ def request_investment_refund(request, investment_id):
             messages.success(request, 'Refund initiated. You should receive your funds within 5–10 business days.')
 
     return redirect('projects:my_investments')
-
-
-@login_required
-def my_donations(request):
-    """View user's completed donations."""
-    donations = Donation.objects.filter(donor=request.user, status='completed').order_by('-created_at')
-
-    context = {
-        'donations': donations,
-    }
-    return render(request, 'projects/my_donations.html', context)
-
-
-@login_required
-def my_investments(request):
-    """View user's investments — only show payment-confirmed records."""
-    investments = Investment.objects.filter(
-        investor=request.user,
-        payment_status='paid',
-    ).order_by('-created_at')
-    escrow = InvestorEscrowBalance.objects.filter(investor=request.user).first()
-
-    context = {
-        'investments': investments,
-        'escrow': escrow,
-    }
-    return render(request, 'projects/my_investments.html', context)
-
-
-def about_page(request):
-    """About page - redirect to CMS about page."""
-    return redirect('cms:about_page')
 
 
 @login_required

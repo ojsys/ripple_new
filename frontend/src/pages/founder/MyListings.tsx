@@ -24,6 +24,7 @@ export default function MyListings() {
       <PageHeader eyebrow="Founder" title="My listings" subtitle="Manage your projects and ventures."
         action={<ButtonLink href="/projects/create/"><Plus className="size-4" /> New listing</ButtonLink>} />
       <div className="container-page space-y-6 py-10">
+        <h2 className="sr-only">Your listings</h2>
         <div role="tablist" className="inline-flex rounded-full bg-ink-100 p-1">
           {TABS.map((t) => {
             const count = (data?.results ?? []).filter((l) => t.key === 'all' || l.listing_type === t.key).length

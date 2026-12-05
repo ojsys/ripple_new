@@ -52,7 +52,7 @@ export default function Sponsorship() {
   return (
     <>
       <section className="relative overflow-hidden bg-ink-950">
-        <img src={stock.team} alt="" className="absolute inset-0 size-full object-cover opacity-25" />
+        <img fetchPriority="high" src={stock.team} alt="" className="absolute inset-0 size-full object-cover opacity-25" />
         <div className="absolute inset-0 bg-gradient-to-r from-ink-950 via-ink-950/90 to-ink-950/40" />
         <div className="container-page relative py-20 lg:py-28">
           <p className="text-sm font-semibold uppercase tracking-[0.14em] text-brand-400">Sponsorship</p>

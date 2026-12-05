@@ -122,3 +122,15 @@ Always open the site through Django (`localhost:8000`), never through `:5173`, s
   - Charts are hand-drawn SVG (no chart library): single-hue bars with empty days filled in, hover tooltips and a table view.
   - Fixed: platform analytics counted token purchases with status `completed`, which never exists (they're `successful`), so SRT revenue and tokens purchased always showed 0.
   - The payouts page now also lists `pending` requests, so everything waiting on staff is in one place. Bank account numbers stay in admin.
+- [x] Phase 8: Cleanup
+  - New React account page (`/accounts/profile/`, `/accounts/edit-profile/`): details, founder/investor profile, photo, change password (new), resend verification email. API under `/api/v1/account/`.
+  - Security: the old profile form let users change their own email and account type. Account type changes skipped role rules, and since LaunchPadi access is matched by email, an email change could take over another applicant's course access. Both are now locked (support changes them). HTML emails escape their variables again (`autoescape off` let an applicant's name inject links into the approval email).
+  - Removed 64 unreachable legacy views and 85 templates, `base.html`, Bootstrap, crispy-forms, the old static CSS/JS and the stray pre-restructure `projects/` package. Every app URL the SPA answers now points at `spa_alias` (kept only so `reverse('app:name')` works); `spa_get` is gone, and a POST to an SPA page (an old cached form) redirects back with "please try again".
+  - Retired endpoints: `cms/contact/ajax/` (410) and `sponsorship/inquire/` (redirect). They saved submissions without the API's spam protection. The admin-created SRT Venture pages redirect to `/srt/invest/`; nothing linked to them.
+  - Legal pages: SPA when published in the CMS, else 404. `cms.0013` seeds an accurate cookie policy (the old placeholder described Google Analytics and product sales).
+  - Errors: 404 renders the React app with a 404 status (`spa_not_found`); 500, 403 and CSRF failures use `templates/standalone.html` (inline CSS, no DB) like the impersonation confirm page.
+  - Performance: secondary routes lazy-load; React/router/Query in a cached `vendor` chunk with `modulepreload`. Main bundle 497 kB → 94 kB. Stock photos converted to WebP (2.1 MB → 0.8 MB); hero images `fetchPriority="high"`, thumbnails lazy.
+  - Accessibility: skip link, route announcer (updates `<title>`, announces the page, moves focus to content on navigation), reduced-motion support, heading order fixes, hints/errors linked with `aria-describedby`, focus moves to the first invalid field on the account form.
+  - Fixed: `cleanup_expired_registrations` imported from the uninstalled `projects` package and always crashed.
+
+The revamp is complete: every page a visitor, founder, backer, partner, student or staff member sees is React. Django still renders only the emails, the error pages, the impersonation confirmation and the admin.

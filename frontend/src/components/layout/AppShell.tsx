@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { scrollKey } from '@/lib/scroll'
 import { Outlet, ScrollRestoration, useLocation } from 'react-router-dom'
 import { Eye, X } from 'lucide-react'
@@ -7,6 +7,7 @@ import { cn } from '@/lib/format'
 import { Navbar } from './Navbar'
 import { Footer } from './Footer'
 import { Toaster } from '@/components/ui/toast'
+import { RouteAnnouncer, SkipLink } from './RouteAnnouncer'
 
 /** Routes whose first section is a full-bleed dark hero (navbar starts transparent over it). */
 const HERO_ROUTES = [/^\/$/]
@@ -61,6 +62,7 @@ function ImpersonationBanner() {
 export function AppShell() {
   const { pathname } = useLocation()
   const overHero = HERO_ROUTES.some((r) => r.test(pathname))
+  const main = useRef<HTMLElement>(null)
 
   useEffect(() => {
     if (session.site.favicon) {
@@ -71,13 +73,15 @@ export function AppShell() {
 
   return (
     <div className="flex min-h-screen flex-col">
+      <SkipLink />
       <Toaster />
       <ImpersonationBanner />
       <Announcements />
       <Navbar overHero={overHero} />
-      <main className="flex-1">
+      <main id="content" ref={main} tabIndex={-1} className="flex-1 outline-none">
         <Outlet />
       </main>
+      <RouteAnnouncer target={main} />
       <Footer />
       <ScrollRestoration getKey={scrollKey} />
     </div>

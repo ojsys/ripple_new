@@ -33,7 +33,7 @@ export default function Incubator() {
   return (
     <>
       <section className="relative overflow-hidden bg-ink-950">
-        <img src={data.image || stock.accelerator} alt="" className="absolute inset-0 size-full object-cover opacity-30" />
+        <img fetchPriority="high" src={data.image || stock.accelerator} alt="" className="absolute inset-0 size-full object-cover opacity-30" />
         <div className="absolute inset-0 bg-gradient-to-r from-ink-950 via-ink-950/85 to-ink-950/30" />
         <div className="container-page relative py-20 lg:py-28">
           <p className="text-sm font-semibold uppercase tracking-[0.14em] text-brand-400">LaunchPadi Accelerator</p>

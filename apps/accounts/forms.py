@@ -1,6 +1,4 @@
 from django import forms
-from crispy_forms.helper import FormHelper
-from crispy_forms.layout import Layout, Field, Submit
 from apps.accounts.models import CustomUser, FounderProfile, InvestorProfile, PartnerProfile
 from ckeditor.widgets import CKEditorWidget
 from django.contrib.auth.forms import PasswordResetForm
@@ -317,15 +315,16 @@ class EditProfileForm(forms.ModelForm):
     
     class Meta:
         model = CustomUser
-        fields = ['first_name', 'last_name', 'email', 'phone_number', 'location', 
-                 'address_line1', 'address_line2', 'city', 'state_province', 'postal_code', 'country', 'user_type']
+        # Not email or user_type: changing the role skipped role checks (e.g. the founder fee), and
+        # LaunchPadi access is matched by email, so a free email change could take over another
+        # applicant's course access. Both go through support.
+        fields = ['first_name', 'last_name', 'phone_number', 'location',
+                  'address_line1', 'address_line2', 'city', 'state_province', 'postal_code', 'country']
         widgets = {
             'first_name': forms.TextInput(attrs={'class': 'form-control'}),
             'last_name': forms.TextInput(attrs={'class': 'form-control'}),
-            'email': forms.EmailInput(attrs={'class': 'form-control'}),
             'phone_number': forms.TextInput(attrs={'class': 'form-control'}),
             'location': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'City, Country'}),
-            'user_type': forms.Select(attrs={'class': 'form-control'}),
         }
 
 

@@ -105,3 +105,36 @@ def initialize_registration_payment(pending, callback_url):
             'user_type': pending.user_type,
         },
     )
+
+
+def send_verification_email(request, user):
+    """Email the user a link to verify their address. Returns True if the email was sent."""
+    from django.conf import settings
+    from django.contrib.sites.shortcuts import get_current_site
+    from django.core.mail import EmailMultiAlternatives
+    from django.template.loader import render_to_string
+    from django.urls import reverse
+    from django.utils.encoding import force_bytes
+    from django.utils.http import urlsafe_base64_encode
+
+    from .tokens import email_verification_token
+
+    context = {
+        'user': user,
+        'domain': get_current_site(request).domain,
+        'uid': urlsafe_base64_encode(force_bytes(user.pk)),
+        'token': email_verification_token.make_token(user),
+        'protocol': 'https' if request.is_secure() else 'http',
+    }
+    verify_url = (f"{context['protocol']}://{context['domain']}"
+                  f"{reverse('accounts:verify_email', kwargs={'uidb64': context['uid'], 'token': context['token']})}")
+    text = (f"Hi {user.first_name or user.username},\n\nPlease verify your email address by visiting this link:\n"
+            f"{verify_url}\n\nThis link will expire in 24 hours.\n\nThanks,\nThe StartUpRipple Team\n")
+    email = EmailMultiAlternatives('Verify Your StartUpRipple Email', text, settings.DEFAULT_FROM_EMAIL, [user.email])
+    email.attach_alternative(render_to_string('registration/account_activation_email.html', context), 'text/html')
+    try:
+        return bool(email.send())
+    except Exception:
+        import logging
+        logging.getLogger(__name__).exception('Verification email to user %s failed', user.pk)
+        return False

@@ -25,7 +25,7 @@ export default function TestimonialsPage() {
               )}
               <blockquote className={`mt-4 leading-relaxed ${i % 5 === 0 ? 'text-lg text-ink-100' : 'text-ink-700'}`}>“{t.content}”</blockquote>
               <figcaption className="mt-6 flex items-center gap-3">
-                <img src={t.image || fallbacks[i % 2]} alt="" className="size-11 rounded-full object-cover" />
+                <img loading="lazy" decoding="async" src={t.image || fallbacks[i % 2]} alt="" className="size-11 rounded-full object-cover" />
                 <div>
                   <p className={`text-sm font-semibold ${i % 5 === 0 ? 'text-white' : 'text-ink-950'}`}>{t.name}</p>
                   <p className={`text-xs ${i % 5 === 0 ? 'text-ink-400' : 'text-ink-500'}`}>{[t.position, t.company].filter(Boolean).join(', ')}</p>

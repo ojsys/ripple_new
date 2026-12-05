@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+{# Self-contained page for the few screens Django still renders itself (errors, staff confirmations). #}
+{# No database, context processors or external CSS, so the 500 page works even when those don't. #}
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>{% block title %}StartUpRipple{% endblock %}</title>
+  <style>
+    :root { --brand: #13876b; --brand-dark: #126c58; --brand-50: #effcf7; --ink: #0d111b; --ink-600: #525c75; --ink-500: #67738e; --ink-100: #eceef2; --ink-50: #f6f7f9; --red: #b42318; --red-50: #fef3f2; --amber-50: #fffaeb; --amber: #93370d; }
+    * { box-sizing: border-box; }
+    body { margin: 0; min-height: 100vh; display: flex; flex-direction: column; background: var(--ink-50); color: var(--ink); font: 16px/1.6 Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; }
+    header { padding: 20px 24px; }
+    .logo { display: inline-flex; align-items: center; gap: 10px; font-weight: 800; color: var(--ink); text-decoration: none; letter-spacing: -0.02em; }
+    .logo span { color: var(--brand); }
+    main { flex: 1; display: grid; place-items: center; padding: 24px; }
+    .card { width: 100%; max-width: 560px; background: #fff; border-radius: 24px; padding: 32px; box-shadow: 0 1px 2px rgb(13 17 27 / .04), 0 8px 24px rgb(13 17 27 / .06); border: 1px solid var(--ink-100); }
+    .eyebrow { font-size: 13px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--brand); margin: 0 0 8px; }
+    .eyebrow.danger { color: var(--red); }
+    h1 { font-size: 28px; line-height: 1.2; letter-spacing: -0.02em; margin: 0 0 12px; }
+    p { margin: 0 0 16px; color: var(--ink-600); }
+    dl { display: grid; grid-template-columns: 9rem 1fr; gap: 8px 16px; margin: 0 0 20px; font-size: 15px; }
+    dt { color: var(--ink-500); } dd { margin: 0; font-weight: 600; word-break: break-word; }
+    .note { background: var(--amber-50); color: var(--amber); border-radius: 12px; padding: 12px 14px; font-size: 14px; margin-bottom: 20px; }
+    label { display: block; font-size: 14px; font-weight: 600; margin-bottom: 6px; }
+    label small { color: var(--ink-500); font-weight: 400; }
+    input[type=text] { width: 100%; font: inherit; padding: 10px 12px; border: 1px solid #d5d9e2; border-radius: 12px; margin-bottom: 20px; }
+    .actions { display: flex; flex-wrap: wrap; gap: 10px; }
+    .btn { display: inline-flex; align-items: center; justify-content: center; font: inherit; font-weight: 600; font-size: 15px; padding: 10px 18px; border-radius: 12px; border: 1px solid transparent; cursor: pointer; text-decoration: none; }
+    .btn-primary { background: var(--brand); color: #fff; } .btn-primary:hover { background: var(--brand-dark); }
+    .btn-danger { background: var(--red); color: #fff; } .btn-danger:hover { background: #912018; }
+    .btn-ghost { background: #fff; color: var(--ink); border-color: #d5d9e2; } .btn-ghost:hover { background: var(--ink-50); }
+    :focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+    footer { padding: 20px 24px; font-size: 13px; color: var(--ink-500); text-align: center; }
+  </style>
+</head>
+<body>
+  <header>
+    <a class="logo" href="/">
+      <svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><rect width="28" height="28" rx="8" fill="#13876b"/><circle cx="14" cy="14" r="6" fill="none" stroke="#fff" stroke-width="2.5"/><circle cx="14" cy="14" r="2" fill="#fff"/></svg>
+      StartUp<span>Ripple</span>
+    </a>
+  </header>
+  <main><div class="card">{% block content %}{% endblock %}</div></main>
+  <footer>Need help? <a href="/cms/contact/" style="color:inherit">Contact us</a></footer>
+</body>
+</html>

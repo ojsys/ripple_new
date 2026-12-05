@@ -82,7 +82,7 @@ function InvestmentRow({ item: i }: { item: Investment }) {
     <li className="rounded-3xl bg-white p-4 ring-1 ring-ink-100 sm:p-5">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
         <Link to={`/projects/${i.project.slug}/`} className="shrink-0">
-          <img src={i.project.image || fallbackFor(i.id)} alt="" className="h-36 w-full rounded-2xl object-cover sm:size-20" />
+          <img loading="lazy" decoding="async" src={i.project.image || fallbackFor(i.id)} alt="" className="h-36 w-full rounded-2xl object-cover sm:size-20" />
         </Link>
         <div className="min-w-0 flex-1">
           {i.project.company_name && <p className="truncate text-xs font-semibold uppercase tracking-wider text-indigo-600">{i.project.company_name}</p>}

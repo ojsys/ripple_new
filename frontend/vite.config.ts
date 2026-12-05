@@ -20,6 +20,12 @@ export default defineConfig(({ command }) => ({
     outDir: '../static/spa',
     emptyOutDir: true,
     manifest: 'manifest.json',
-    rollupOptions: { input: 'src/main.tsx' },
+    rollupOptions: {
+      input: 'src/main.tsx',
+      output: {
+        // React, the router and TanStack Query change rarely: their own chunk stays cached across deploys.
+        manualChunks: (id) => (/node_modules\/(react|react-dom|react-router|react-router-dom|scheduler|@tanstack)\//.test(id) ? 'vendor' : undefined),
+      },
+    },
   },
 }))

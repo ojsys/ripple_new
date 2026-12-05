@@ -1,9 +1,9 @@
+from apps.core.spa import spa_alias  # these paths are answered by spa_urlpatterns; kept for reverse()
 from django.urls import path
-from . import views
 
 app_name = 'core'
 
 urlpatterns = [
-    path('superadmin/', views.analytics_dashboard, name='analytics_dashboard'),
-    path('superadmin/srt/', views.srt_analytics, name='srt_analytics'),
+    path('superadmin/', spa_alias, name='analytics_dashboard'),
+    path('superadmin/srt/', spa_alias, name='srt_analytics'),
 ]

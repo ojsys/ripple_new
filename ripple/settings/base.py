@@ -42,8 +42,6 @@ DJANGO_APPS = [
 THIRD_PARTY_APPS = [
     'jazzmin',
     'django_paystack',
-    'crispy_forms',
-    'crispy_bootstrap5',
     'django_json_widget',
     'ckeditor',
     'rest_framework',
@@ -164,10 +162,6 @@ STATICFILES_DIRS = [os.path.join(BASE_DIR, 'static')]
 # Media files (user-uploaded content)
 MEDIA_URL = '/media/'
 MEDIA_ROOT = os.path.join(BASE_DIR, 'media')
-
-# Crispy Forms (for Bootstrap 5 forms)
-CRISPY_ALLOWED_TEMPLATE_PACKS = 'bootstrap5'
-CRISPY_TEMPLATE_PACK = 'bootstrap5'
 
 # Internationalization
 LANGUAGE_CODE = 'en'

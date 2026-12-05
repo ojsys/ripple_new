@@ -62,7 +62,7 @@ export function SectionHeading({ eyebrow, title, subtitle, align = 'center', dar
 export function Avatar({ src, name, className }: { src: string | null; name: string; className?: string }) {
   const initials = name.split(/\s+/).map((p) => p[0]).slice(0, 2).join('').toUpperCase()
   return src ? (
-    <img src={src} alt={name} className={cn('rounded-full object-cover', className)} />
+    <img loading="lazy" decoding="async" src={src} alt={name} className={cn('rounded-full object-cover', className)} />
   ) : (
     <span className={cn('inline-flex items-center justify-center rounded-full bg-brand-100 font-semibold text-brand-800', className)}>
       {initials}

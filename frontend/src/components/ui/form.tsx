@@ -19,6 +19,19 @@ export const control =
 
 type FieldProps = { label: ReactNode; error?: string[]; hint?: ReactNode; optional?: boolean; className?: string }
 
+/** aria-describedby for a control: its error if it has one, else its hint. */
+const describedBy = (id: string, error?: string[], hint?: ReactNode) =>
+  error?.length ? `${id}-error` : hint ? `${id}-hint` : undefined
+
+/** After a failed submit, move focus to the first field the server flagged (it may be off-screen). */
+export function focusFirstError(form: HTMLFormElement | null) {
+  requestAnimationFrame(() => {
+    const el = form?.querySelector<HTMLElement>('[aria-invalid="true"]')
+    el?.focus()
+    el?.scrollIntoView({ block: 'center', behavior: 'smooth' })
+  })
+}
+
 export function Field({ id, label, error, hint, optional, className, children }: FieldProps & { id: string; children: ReactNode }) {
   return (
     <div className={className}>
@@ -31,7 +44,7 @@ export function Field({ id, label, error, hint, optional, className, children }:
         <p id={`${id}-error`} className="mt-1.5 flex items-start gap-1.5 text-sm text-red-600">
           <AlertCircle className="mt-0.5 size-4 shrink-0" />{error.join(' ')}
         </p>
-      ) : hint ? <p className="mt-1.5 text-sm text-ink-500">{hint}</p> : null}
+      ) : hint ? <p id={`${id}-hint`} className="mt-1.5 text-sm text-ink-500">{hint}</p> : null}
     </div>
   )
 }
@@ -41,7 +54,7 @@ export const TextField = forwardRef<HTMLInputElement, FieldProps & InputHTMLAttr
     const id = useId()
     return (
       <Field id={id} label={label} error={error} hint={hint} optional={optional} className={className}>
-        <input ref={ref} id={id} aria-invalid={!!error?.length} aria-describedby={error?.length ? `${id}-error` : undefined}
+        <input ref={ref} id={id} aria-invalid={!!error?.length} aria-describedby={describedBy(id, error, hint)}
           className={cn(control, 'h-12')} {...input} />
       </Field>
     )
@@ -54,7 +67,7 @@ export function PasswordField({ label, error, hint, className, ...input }: Field
   return (
     <Field id={id} label={label} error={error} hint={hint} className={className}>
       <div className="relative">
-        <input id={id} type={show ? 'text' : 'password'} aria-invalid={!!error?.length}
+        <input id={id} type={show ? 'text' : 'password'} aria-invalid={!!error?.length} aria-describedby={describedBy(id, error, hint)}
           className={cn(control, 'h-12 pr-12')} {...input} />
         <button type="button" onClick={() => setShow((s) => !s)} aria-label={show ? 'Hide password' : 'Show password'}
           className="absolute inset-y-0 right-0 flex w-12 items-center justify-center text-ink-400 hover:text-ink-700">
@@ -69,7 +82,7 @@ export function TextAreaField({ label, error, hint, optional, className, ...inpu
   const id = useId()
   return (
     <Field id={id} label={label} error={error} hint={hint} optional={optional} className={className}>
-      <textarea id={id} aria-invalid={!!error?.length} className={cn(control, 'min-h-28 py-3 leading-relaxed')} {...input} />
+      <textarea id={id} aria-invalid={!!error?.length} aria-describedby={describedBy(id, error, hint)} className={cn(control, 'min-h-28 py-3 leading-relaxed')} {...input} />
     </Field>
   )
 }
@@ -78,7 +91,7 @@ export function SelectField({ label, error, hint, optional, className, children,
   const id = useId()
   return (
     <Field id={id} label={label} error={error} hint={hint} optional={optional} className={className}>
-      <select id={id} aria-invalid={!!error?.length} className={cn(control, 'h-12 appearance-none bg-[url(\'data:image/svg+xml;utf8,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 20 20%22 fill=%22%2364748b%22><path d=%22M5.5 7.5 10 12l4.5-4.5%22 stroke=%22%2364748b%22 stroke-width=%221.5%22 fill=%22none%22/></svg>\')] bg-[length:1.25rem] bg-[right_0.9rem_center] bg-no-repeat pr-10')} {...select}>
+      <select id={id} aria-invalid={!!error?.length} aria-describedby={describedBy(id, error, hint)} className={cn(control, 'h-12 appearance-none bg-[url(\'data:image/svg+xml;utf8,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 20 20%22 fill=%22%2364748b%22><path d=%22M5.5 7.5 10 12l4.5-4.5%22 stroke=%22%2364748b%22 stroke-width=%221.5%22 fill=%22none%22/></svg>\')] bg-[length:1.25rem] bg-[right_0.9rem_center] bg-no-repeat pr-10')} {...select}>
         {children}
       </select>
     </Field>

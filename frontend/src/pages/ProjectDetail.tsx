@@ -72,7 +72,7 @@ export default function ProjectDetail() {
             {video ? (
               <iframe src={video} title={p.title} className="aspect-video w-full" allow="accelerometer; encrypted-media; picture-in-picture" allowFullScreen />
             ) : (
-              <img src={p.image || fallbackFor(p.id)} alt={p.title} className="aspect-[16/9] w-full object-cover" />
+              <img fetchPriority="high" src={p.image || fallbackFor(p.id)} alt={p.title} className="aspect-[16/9] w-full object-cover" />
             )}
           </div>
 

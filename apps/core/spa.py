@@ -1,6 +1,7 @@
 """Serve the React single-page app shell for routes migrated to the new frontend."""
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
+from django.http import Http404
 from django.shortcuts import redirect, render
 from django.utils.html import strip_tags
 from django.utils.text import Truncator
@@ -24,6 +25,8 @@ SIMPLE_TITLES = {
     'password_reset_complete': 'Password updated',
     'complete_profile': 'Complete your profile',
     'registration_payment': 'Registration fee',
+    'profile_view': 'Your account',
+    'edit_profile': 'Your account',
     'my_donations': 'My donations',
     'my_investments': 'My investments',
     'dashboard': 'Dashboard',
@@ -112,6 +115,11 @@ def _meta_for(request, url_name, kwargs):
 
 
 def spa_view(request, **kwargs):
+    if request.method not in ('GET', 'HEAD'):
+        # Only a form on a page cached from before the React frontend posts here. The React
+        # app talks to /api/v1/, so send the visitor back to the page to try again.
+        messages.info(request, 'This page has been updated. Please try that again.')
+        return redirect(request.get_full_path())
     url_name = request.resolver_match.url_name if request.resolver_match else ''
     context = {
         'bootstrap': session_payload(request),
@@ -178,35 +186,25 @@ def spa_staff_only(request, **kwargs):
     return spa_view(request, **kwargs)
 
 
-GATES = {'partner': _partner_gate, 'lms': _lms_gate}
+# The app URLconfs keep their original patterns so reverse('app:name') still works, but
+# spa_urlpatterns (ripple/urls.py) come first and answer those paths. spa_alias marks them.
+spa_alias = spa_view
 
 
-def spa_get(legacy_view, gate=None):
-    """
-    Serve the SPA for GET and hand any other method to the legacy view, so a form
-    posted from an old cached page still works. `gate` ('partner' or 'lms') also
-    requires login plus that role, like the legacy view did.
-    """
+def spa_legal(page_type=None):
+    """Legal pages: the SPA when the document is published in the CMS, else 404."""
     def view(request, **kwargs):
-        if request.method != 'GET':
-            return legacy_view(request, **kwargs)
-        if gate:
-            if not request.user.is_authenticated:
-                return login_required(spa_view)(request, **kwargs)
-            blocked = GATES[gate](request)
-            if blocked:
-                return blocked
+        from apps.cms.models import LegalPage
+        if not LegalPage.get_page(page_type or kwargs.get('page_type')):
+            raise Http404('Page not found')
         return spa_view(request, **kwargs)
     return view
 
 
-def spa_legal(page_type=None):
-    """Legal pages: the SPA when the document is in the CMS, else the legacy placeholder template."""
-    def view(request, **kwargs):
-        from apps.cms import views as cms_views
-        from apps.cms.models import LegalPage
-        kind = page_type or kwargs.get('page_type')
-        if LegalPage.get_page(kind):
-            return spa_view(request, **kwargs)
-        return cms_views.legal_page(request, kind)
-    return view
+def spa_not_found(request, exception=None):
+    """404s render the React app (its NotFound page) inside the normal layout, with a real 404 status."""
+    response = render(request, 'spa.html', {
+        'bootstrap': session_payload(request),
+        'meta': {'title': 'Page not found · StartUpRipple', 'description': DEFAULT_DESCRIPTION, 'image': None},
+    }, status=404)
+    return response

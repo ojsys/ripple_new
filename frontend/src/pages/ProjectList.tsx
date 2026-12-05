@@ -69,7 +69,7 @@ export default function ProjectList({ type }: { type: ListingType }) {
   return (
     <>
       <section className="relative isolate overflow-hidden bg-ink-950">
-        <img src={copy.image} alt="" className="absolute inset-0 -z-20 size-full object-cover opacity-35" />
+        <img fetchPriority="high" src={copy.image} alt="" className="absolute inset-0 -z-20 size-full object-cover opacity-35" />
         <div aria-hidden className={cn('absolute inset-0 -z-10 bg-gradient-to-r', venture ? 'from-indigo-950 via-indigo-950/90 to-indigo-950/40' : 'from-ink-950 via-ink-950/90 to-brand-950/40')} />
         <div className="container-page py-20 lg:py-24">
           <p className={cn('text-sm font-semibold uppercase tracking-[0.14em]', venture ? 'text-indigo-300' : 'text-brand-300')}>{copy.eyebrow}</p>
@@ -135,6 +135,7 @@ export default function ProjectList({ type }: { type: ListingType }) {
           )}
         </div>
 
+        <h2 className="sr-only">Results</h2>
         <div className={cn('grid gap-6 transition-opacity sm:grid-cols-2 lg:grid-cols-3', isFetching && data && 'opacity-60')}>
           {!data && Array.from({ length: 6 }).map((_, i) => <ProjectCardSkeleton key={i} />)}
           {data?.results.map((p) => <ProjectCard key={p.id} project={p} />)}
