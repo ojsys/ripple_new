@@ -20,6 +20,7 @@ import { RequireAuth } from '@/components/RequireAuth'
 import Checkout from '@/pages/backer/Checkout'
 import MyDonations from '@/pages/backer/MyDonations'
 import MyInvestments from '@/pages/backer/MyInvestments'
+import { RequirePartner } from '@/pages/srt/RequirePartner'
 
 // Keep in sync with spa_urlpatterns in ripple/urls.py and SPA_PATTERNS in components/ui/SmartLink.tsx.
 const router = createBrowserRouter([
@@ -48,8 +49,27 @@ const router = createBrowserRouter([
           { path: '/funding/withdrawals', lazy: page(() => import('@/pages/founder/Withdrawals')) },
           { path: '/funding/withdraw/:projectId', lazy: page(() => import('@/pages/founder/WithdrawalRequest')) },
           { path: '/funding/withdrawals/:reference', lazy: page(() => import('@/pages/founder/WithdrawalDetail')) },
+          {
+            element: <RequirePartner />,
+            children: [
+              { path: '/srt', lazy: page(() => import('@/pages/srt/Overview')) },
+              { path: '/srt/dashboard', lazy: page(() => import('@/pages/srt/Overview')) },
+              { path: '/srt/buy-tokens', lazy: page(() => import('@/pages/srt/BuyTokens')) },
+              { path: '/srt/invest', lazy: page(() => import('@/pages/srt/Invest')) },
+              { path: '/srt/projects/:projectId/invest', lazy: page(() => import('@/pages/srt/InvestInVenture')) },
+              { path: '/srt/investments', lazy: page(() => import('@/pages/srt/Investments')) },
+              { path: '/srt/investments/:reference', lazy: page(() => import('@/pages/srt/InvestmentDetail')) },
+              { path: '/srt/investments/:reference/modify', lazy: page(() => import('@/pages/srt/InvestmentDetail')) },
+              { path: '/srt/transactions', lazy: page(() => import('@/pages/srt/Transactions')) },
+              { path: '/srt/profile', lazy: page(() => import('@/pages/srt/Profile')) },
+              { path: '/srt/withdraw', lazy: page(() => import('@/pages/srt/Withdraw')) },
+              { path: '/srt/withdrawals', lazy: page(() => import('@/pages/srt/Withdrawals')) },
+              { path: '/srt/withdrawal/:reference', lazy: page(() => import('@/pages/srt/WithdrawalDetail')) },
+            ],
+          },
         ],
       },
+      { path: '/srt/become-partner', lazy: page(() => import('@/pages/srt/BecomePartner')) },
       { path: '*', element: <NotFound /> },
     ],
   },

@@ -72,7 +72,7 @@ export function Footer() {
         { label: 'Browse projects', href: '/projects/' },
         { label: 'Invest in ventures', href: '/ventures/' },
         { label: 'Start a listing', href: urls.create_project },
-        { label: 'SRT ventures', href: urls.srt_ventures },
+        { label: 'Invest with SRT', href: urls.srt_ventures },
       ],
     },
     {

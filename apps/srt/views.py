@@ -33,6 +33,7 @@ from .models import (
 )
 from .forms import WithdrawalForm, InvestmentModifyForm, SRTProjectInvestmentForm
 from .paystack_utils import verify_transaction
+from . import services as srt_services
 
 
 def partner_required(view_func):
@@ -73,20 +74,20 @@ def finalize_successful_purchase(reference):
       purchase  – the TokenPurchase, or None if the reference is unknown.
       credited  – True only when tokens were actually credited on this call.
     """
-    purchase = TokenPurchase.objects.filter(paystack_reference=reference).first()
-    if purchase:
-        credited = purchase.complete_purchase() if purchase.status != 'successful' else False
-        if credited:
-            send_token_purchase_confirmation_to_user(purchase)
-            send_token_purchase_notification_to_admin(purchase)
-        return purchase, credited
-
-    intent = TokenPurchaseIntent.objects.filter(paystack_reference=reference).first()
-    if not intent:
-        return None, False
-
-    purchase, credited = intent.to_purchase()
-    intent.delete()
+    from django.db import transaction
+    # The callback, the reconcile cron and the staff page can race on the same
+    # reference: lock the rows so tokens are credited exactly once.
+    with transaction.atomic():
+        purchase = TokenPurchase.objects.select_for_update().filter(paystack_reference=reference).first()
+        if purchase:
+            credited = purchase.complete_purchase() if purchase.status != 'successful' else False
+        else:
+            intent = TokenPurchaseIntent.objects.select_for_update().filter(paystack_reference=reference).first()
+            if not intent:
+                return None, False
+            PartnerCapitalAccount.objects.select_for_update().filter(pk=intent.account_id).first()
+            purchase, credited = intent.to_purchase()
+            intent.delete()
     if credited:
         send_token_purchase_confirmation_to_user(purchase)
         send_token_purchase_notification_to_admin(purchase)
@@ -109,23 +110,7 @@ def become_partner(request):
             messages.error(request, "You must agree to the terms and conditions.")
             return redirect('srt:become_partner')
 
-        # Set user as SRT partner
-        request.user.is_srt_partner = True
-        request.user.srt_partner_since = timezone.now()
-        request.user.save()
-
-        # Create PartnerProfile if it doesn't exist
-        from apps.accounts.models import PartnerProfile
-        partner_profile, created = PartnerProfile.objects.get_or_create(
-            user=request.user,
-            defaults={
-                'partner_id': f"SRT-{uuid.uuid4().hex[:8].upper()}",
-                'accreditation_status': 'pending',
-            }
-        )
-
-        # Create PartnerCapitalAccount
-        get_or_create_capital_account(request.user)
+        srt_services.become_partner(request.user)
 
         messages.success(
             request,
@@ -270,112 +255,16 @@ def buy_tokens(request):
 @require_POST
 def initialize_token_purchase(request):
     """Initialize Paystack payment for token purchase"""
-    tokens_input = request.POST.get('tokens')
-
-    # Token limits and rate (monthly)
-    MAX_TOKENS_PER_MONTH = 200
-    TOKEN_RATE = Decimal('2000')  # 1 SRT = ₦2,000
-
-    account = get_or_create_capital_account(request.user)
-
-    # Calculate tokens purchased this month
-    current_month_start = timezone.now().replace(day=1, hour=0, minute=0, second=0, microsecond=0)
-
-    tokens_purchased_this_month = TokenPurchase.objects.filter(
-        partner=request.user,
-        status='successful',
-        created_at__gte=current_month_start
-    ).aggregate(total=Sum('tokens'))['total'] or 0
-
-    # Calculate tokens remaining this month
-    tokens_remaining = MAX_TOKENS_PER_MONTH - int(tokens_purchased_this_month)
-
-    if tokens_remaining <= 0:
-        return JsonResponse({'error': 'You have reached your monthly token limit of 200 SRT. Please try again next month.'}, status=400)
-
     try:
-        tokens = int(tokens_input)
-        if tokens < 1:
-            return JsonResponse({'error': 'Please enter at least 1 token.'}, status=400)
-        if tokens > tokens_remaining:
-            return JsonResponse({'error': f'You can only purchase up to {tokens_remaining} more tokens.'}, status=400)
-
-        # Calculate amount (1 SRT = ₦2,000)
-        amount_ngn = Decimal(tokens) * TOKEN_RATE
-        amount_usd = amount_ngn / Decimal('1600')  # Exchange rate approximation
-    except (ValueError, TypeError):
-        return JsonResponse({'error': 'Invalid token amount.'}, status=400)
-
-    # Gross up so payer covers the processing fee
-    from apps.funding.fees import gross_up_ngn
-    charged_ngn = gross_up_ngn(amount_ngn)
-
-    # Record the attempt as an *intent* (internal pending store) with a reference
-    # that is unique in our own database. Nothing lands in the TokenPurchase table
-    # (or the admin) until Paystack confirms the payment succeeded.
-    reference = generate_unique_srt_reference()
-    intent = TokenPurchaseIntent.objects.create(
-        partner=request.user,
-        account=account,
-        package=None,
-        tokens=Decimal(tokens),
-        bonus_tokens=Decimal('0'),
-        amount_ngn=amount_ngn,   # net token cost
-        amount_usd=amount_usd,
-        paystack_reference=reference
-    )
-
-    # Initialize Paystack transaction
-    headers = {
-        'Authorization': f'Bearer {settings.PAYSTACK_SECRET_KEY}',
-        'Content-Type': 'application/json',
-    }
-
-    # Paystack requires references to be unique across the whole account. Because
-    # this is a shared agency account, a reference can occasionally clash; if it
-    # does, regenerate and retry a few times before giving up.
-    for attempt in range(3):
-        data = {
-            'email': request.user.email,
-            'amount': int(charged_ngn * 100),  # grossed-up amount in kobo
-            'reference': reference,
-            'callback_url': request.build_absolute_uri('/srt/token-purchase-callback/'),
-            'metadata': {
-                'intent_id': intent.id,
-                'tokens': str(tokens),
-            }
-        }
-
-        try:
-            response = requests.post(
-                'https://api.paystack.co/transaction/initialize',
-                json=data,
-                headers=headers,
-                timeout=30,
-            )
-            result = response.json()
-        except Exception as e:
-            intent.delete()
-            return JsonResponse({'error': str(e)}, status=500)
-
-        if result.get('status'):
-            return JsonResponse({
-                'authorization_url': result['data']['authorization_url'],
-                'access_code': result['data']['access_code'],
-                'reference': reference
-            })
-
-        message = result.get('message', 'Payment initialization failed')
-
-        # Retry with a fresh reference if Paystack rejects it as a duplicate.
-        if 'duplicate' in message.lower() and attempt < 2:
-            reference = generate_unique_srt_reference()
-            intent.paystack_reference = reference
-            intent.save(update_fields=['paystack_reference'])
-            continue
-
-        intent.delete()
-        return JsonResponse({'error': message}, status=400)
+        url = srt_services.start_token_purchase(
+            user=request.user, tokens=request.POST.get('tokens'),
+            callback_url=request.build_absolute_uri(reverse('srt:token_purchase_callback')),
+        )
+    except srt_services.SRTError as e:
+        return JsonResponse({'error': str(e)}, status=400)
+    except srt_services.PaystackError as e:
+        return JsonResponse({'error': str(e)}, status=400)
+    return JsonResponse({'authorization_url': url})
 
 
 @login_required
@@ -886,24 +775,11 @@ def withdraw_tokens(request):
     if request.method == 'POST':
         form = WithdrawalForm(request.POST, account=account)
         if form.is_valid():
-            # Check if there's already a pending withdrawal
-            if pending_withdrawals.exists():
-                messages.warning(
-                    request,
-                    'You already have a pending withdrawal request. Please wait for it to be processed.'
-                )
+            try:
+                withdrawal = srt_services.request_withdrawal(form, user=request.user)
+            except srt_services.SRTError as e:
+                messages.warning(request, str(e))
                 return redirect('srt:withdraw_tokens')
-
-            # Create withdrawal request
-            withdrawal = form.save(commit=False)
-            withdrawal.partner = request.user
-            withdrawal.account = account
-            withdrawal.save()  # This will calculate fee and amount_ngn
-
-            # Send email notifications
-            send_withdrawal_request_to_user(withdrawal)
-            send_withdrawal_request_to_admin(withdrawal)
-
             messages.success(
                 request,
                 f'Withdrawal request for {withdrawal.tokens:.2f} SRT submitted! A 4% fee of ₦{withdrawal.fee:,.2f} has been applied. You will receive ₦{withdrawal.amount_ngn:,.2f}.'
@@ -1018,81 +894,20 @@ def modify_investment(request, reference):
     if request.method == 'POST':
         form = InvestmentModifyForm(request.POST, investment=investment)
         if form.is_valid():
-            action = form.cleaned_data['action']
-            reason = form.cleaned_data['reason']
-            notes = form.cleaned_data.get('additional_notes', '')
-
-            if action == 'full_withdraw':
-                # Calculate penalty (10% of invested amount)
-                penalty = investment.tokens_invested * Decimal('0.10')
-                return_amount = investment.tokens_invested - penalty
-
-                # Update investment status
-                investment.status = 'withdrawn'
-                investment.actual_return = return_amount
-                investment.notes = f"Early withdrawal. Reason: {reason}. {notes}"
-                investment.save()
-
-                # Release tokens with penalty
-                account.locked_tokens -= investment.tokens_invested
-                account.token_balance += return_amount
-                account.save()
-
-                # Record transaction
-                SRTTransaction.objects.create(
-                    account=account,
-                    transaction_type='return',
-                    amount=return_amount,
-                    balance_after=account.token_balance,
-                    venture=investment.venture,
-                    reference=f"EW-{uuid.uuid4().hex[:10].upper()}",
-                    description=f"Early withdrawal from {investment.venture.title} (10% penalty applied)"
+            full = form.cleaned_data['action'] == 'full_withdraw'
+            try:
+                q = srt_services.withdraw_early(
+                    investment=investment, amount=None if full else form.cleaned_data['amount'],
+                    reason=form.cleaned_data['reason'], notes=form.cleaned_data.get('additional_notes', ''),
                 )
-
-                # Update venture
-                investment.venture.amount_raised -= investment.tokens_invested
-                investment.venture.save()
-
-                messages.success(
-                    request,
-                    f'Investment withdrawn. {return_amount:.2f} SRT returned (10% penalty: {penalty:.2f} SRT).'
-                )
+            except srt_services.SRTError as e:
+                messages.error(request, str(e))
             else:
-                # Partial withdrawal
-                amount = form.cleaned_data['amount']
-                penalty = amount * Decimal('0.10')
-                return_amount = amount - penalty
-
-                # Update investment
-                investment.tokens_invested -= amount
-                investment.notes = f"Partial withdrawal of {amount} SRT. Reason: {reason}. {notes}"
-                investment.save()
-
-                # Update account
-                account.locked_tokens -= amount
-                account.token_balance += return_amount
-                account.save()
-
-                # Record transaction
-                SRTTransaction.objects.create(
-                    account=account,
-                    transaction_type='return',
-                    amount=return_amount,
-                    balance_after=account.token_balance,
-                    venture=investment.venture,
-                    reference=f"PW-{uuid.uuid4().hex[:10].upper()}",
-                    description=f"Partial withdrawal from {investment.venture.title} (10% penalty applied)"
-                )
-
-                # Update venture
-                investment.venture.amount_raised -= amount
-                investment.venture.save()
-
                 messages.success(
                     request,
-                    f'Partial withdrawal successful. {return_amount:.2f} SRT returned (10% penalty: {penalty:.2f} SRT).'
+                    f"{'Investment withdrawn' if full else 'Partial withdrawal successful'}. "
+                    f"{q['returned']:.2f} SRT returned (10% penalty: {q['penalty']:.2f} SRT).",
                 )
-
             return redirect('srt:my_investments')
     else:
         form = InvestmentModifyForm(investment=investment)
@@ -1136,31 +951,15 @@ def invest_in_project(request, project_id):
                 messages.error(request, error)
         return redirect('projects:project_detail', slug=project.slug)
 
-    amount = form.cleaned_data['amount']
-
-    # Create investment
-    VentureInvestment.objects.create(
-        partner=request.user,
-        project=project,
-        account=account,
-        tokens_invested=amount,
-        status='active',
-    )
-
-    # Lock tokens in account
-    account.invest_tokens(
-        amount,
-        project=project,
-        description=f"Investment in {project.title}"
-    )
-
-    # Update project srt_amount_raised
-    project.srt_amount_raised += amount
-    project.save(update_fields=['srt_amount_raised'])
+    try:
+        srt_services.invest(user=request.user, project=project, amount=form.cleaned_data['amount'])
+    except srt_services.SRTError as e:
+        messages.error(request, str(e))
+        return redirect('projects:project_detail', slug=project.slug)
 
     messages.success(
         request,
-        f"Investment successful! You've invested {amount:.2f} SRT in {project.title}."
+        f"Investment successful! You've invested {form.cleaned_data['amount']:.2f} SRT in {project.title}."
     )
     return redirect('srt:my_investments')
 

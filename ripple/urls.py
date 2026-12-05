@@ -4,7 +4,8 @@ from django.urls import path, re_path, include
 
 from django.views.generic import RedirectView
 
-from apps.core.spa import spa_dashboard, spa_founder_only, spa_login_required, spa_view
+from apps.core.spa import spa_dashboard, spa_founder_only, spa_get, spa_login_required, spa_partner_only, spa_view
+from apps.srt import views as srt_views
 from django.contrib.auth import views as auth_views
 from django.conf import settings
 from django.conf.urls.static import static
@@ -46,6 +47,22 @@ spa_urlpatterns = [
     path('funding/withdraw/<int:project_id>/', spa_founder_only, name='founder_withdrawal_request'),
     # Leave withdrawals/staff/ (staff pages) to the legacy views.
     re_path(r'^funding/withdrawals/(?P<reference>(?!staff/)[^/]+)/$', spa_founder_only, name='founder_withdrawal_detail'),
+    # SRT partner portal. Paystack callback, exports, staff pages and the old
+    # admin-created Venture pages (srt/ventures/...) stay on the legacy views.
+    path('srt/become-partner/', spa_get(srt_views.become_partner), name='become_partner'),
+    path('srt/', spa_partner_only, name='srt_dashboard'),
+    path('srt/dashboard/', spa_partner_only, name='srt_partner_dashboard'),
+    path('srt/buy-tokens/', spa_partner_only, name='buy_tokens'),
+    path('srt/invest/', spa_partner_only, name='srt_project_list'),
+    path('srt/projects/<int:project_id>/invest/', spa_get(srt_views.invest_in_project, partner=True), name='invest_in_project'),
+    path('srt/investments/', spa_partner_only, name='srt_my_investments'),
+    path('srt/investments/<str:reference>/', spa_partner_only, name='srt_investment_detail'),
+    path('srt/investments/<str:reference>/modify/', spa_get(srt_views.modify_investment, partner=True), name='modify_investment'),
+    path('srt/transactions/', spa_partner_only, name='transaction_history'),
+    path('srt/profile/', spa_partner_only, name='partner_profile'),
+    path('srt/withdraw/', spa_get(srt_views.withdraw_tokens, partner=True), name='withdraw_tokens'),
+    path('srt/withdrawals/', spa_partner_only, name='my_withdrawals'),
+    path('srt/withdrawal/<str:reference>/', spa_partner_only, name='withdrawal_detail'),
 ]
 
 urlpatterns = [

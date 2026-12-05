@@ -1,8 +1,7 @@
 from django.core.management.base import BaseCommand
 from django.utils import timezone
-from django.db import transaction
-from apps.srt.models import VentureInvestment, SRTTransaction
-import uuid
+from apps.srt.models import VentureInvestment
+from apps.srt.services import mature
 
 
 class Command(BaseCommand):
@@ -23,7 +22,7 @@ class Command(BaseCommand):
         matured_investments = VentureInvestment.objects.filter(
             status='active',
             maturity_date__lte=today
-        ).select_related('partner', 'account', 'venture')
+        ).select_related('partner', 'account', 'venture', 'project')
 
         if not matured_investments.exists():
             self.stdout.write(self.style.SUCCESS('No matured investments to process.'))
@@ -44,46 +43,17 @@ class Command(BaseCommand):
                     )
                     continue
 
-                with transaction.atomic():
-                    # Calculate actual return (using expected return for now)
-                    actual_return = investment.expected_return
-                    profit = actual_return - investment.tokens_invested
-
-                    # Update investment status
-                    investment.status = 'matured'
-                    investment.actual_return = actual_return
-                    investment.save()
-
-                    # Release locked tokens and add return to account
-                    account = investment.account
-
-                    # Release the locked tokens
-                    account.locked_tokens -= investment.tokens_invested
-                    # Add the full return (principal + profit)
-                    account.token_balance += actual_return
-                    account.total_tokens_earned += profit
-                    account.save()
-
-                    # Create transaction record
-                    SRTTransaction.objects.create(
-                        account=account,
-                        transaction_type='return',
-                        amount=actual_return,
-                        balance_after=account.token_balance,
-                        venture=investment.venture,
-                        reference=f"MAT-{uuid.uuid4().hex[:10].upper()}",
-                        description=f"Investment matured: {investment.venture.title} "
-                                    f"(Principal: {investment.tokens_invested:.2f} SRT, "
-                                    f"Profit: {profit:.2f} SRT)"
+                # Unlocks the principal and credits only the profit (see apps.srt.services).
+                actual_return = mature(investment)
+                if actual_return is None:
+                    continue
+                processed_count += 1
+                self.stdout.write(
+                    self.style.SUCCESS(
+                        f'  Processed: {investment.reference} - '
+                        f'Returned {actual_return:.2f} SRT to {investment.account.partner.email}'
                     )
-
-                    processed_count += 1
-                    self.stdout.write(
-                        self.style.SUCCESS(
-                            f'  Processed: {investment.reference} - '
-                            f'Credited {actual_return:.2f} SRT to {account.partner.email}'
-                        )
-                    )
+                )
 
             except Exception as e:
                 error_count += 1

@@ -1,0 +1,1 @@
+import{_ as e,ht as t}from"./main-q_9Skh4K.js";var n=t(),r=new Intl.NumberFormat(`en-NG`,{style:`currency`,currency:`NGN`,maximumFractionDigits:2}),i={pending:`amber`,approved:`venture`,processing:`venture`,completed:`brand`,rejected:`red`,cancelled:`neutral`};function a({status:t,label:r}){return(0,n.jsx)(e,{tone:i[t]??`neutral`,children:r})}export{r as n,a as t};

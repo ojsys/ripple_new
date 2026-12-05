@@ -211,7 +211,8 @@ def project_detail(request, slug):
     data['actions'] = {
         'pledge': reverse('projects:make_pledge', args=[project.id]),
         'invest': reverse('projects:investment_proposal', args=[project.id]),
-        'srt_invest': reverse('srt:invest_in_project', args=[project.id]) if project.srt_enabled else None,
+        # Legacy behaviour: any approved venture accepts SRT tokens.
+        'srt_invest': reverse('srt:invest_in_project', args=[project.id]) if project.is_venture and project.status == 'approved' else None,
         'edit': reverse('projects:edit_project', args=[project.id]) if is_owner else None,
         'add_update': reverse('projects:add_update', args=[project.id]) if is_owner else None,
     }

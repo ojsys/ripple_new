@@ -24,7 +24,7 @@ def _menu_for(user):
         items += [
             {'label': 'SRT dashboard', 'href': reverse('srt:dashboard'), 'icon': 'coins'},
             {'label': 'Buy tokens', 'href': reverse('srt:buy_tokens'), 'icon': 'shopping-cart'},
-            {'label': 'SRT ventures', 'href': reverse('srt:venture_list'), 'icon': 'briefcase'},
+            {'label': 'Invest in ventures', 'href': reverse('srt:srt_project_list'), 'icon': 'briefcase'},
         ]
     elif t == 'investor':
         items.append({'label': 'My investments', 'href': reverse('projects:my_investments'), 'icon': 'trending-up'})
@@ -134,7 +134,7 @@ def session_payload(request):
             'incubator': reverse('incubator:incubator_page'),
             'incubator_apply': reverse('incubator:apply'),
             'sponsorship': reverse('sponsorship:sponsorship_page'),
-            'srt_ventures': reverse('srt:venture_list'),
+            'srt_ventures': reverse('srt:srt_project_list'),
             'become_partner': reverse('srt:become_partner'),
             'terms': reverse('cms:terms_of_service'),
             'privacy': reverse('cms:privacy_policy'),

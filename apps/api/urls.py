@@ -1,6 +1,6 @@
 from django.urls import path
 
-from . import auth_views, backer_views, founder_views, views
+from . import auth_views, backer_views, founder_views, srt_views, views
 
 app_name = 'api'
 
@@ -28,6 +28,20 @@ urlpatterns = [
     path('founder/withdrawals/new/<int:project_id>/', founder_views.new_withdrawal, name='founder_new_withdrawal'),
     path('founder/withdrawals/<str:reference>/', founder_views.withdrawal_detail, name='founder_withdrawal_detail'),
     path('founder/withdrawals/<str:reference>/cancel/', founder_views.cancel_withdrawal, name='founder_cancel_withdrawal'),
+    path('srt/join/', srt_views.join, name='srt_join'),
+    path('srt/overview/', srt_views.overview, name='srt_overview'),
+    path('srt/profile/', srt_views.profile, name='srt_profile'),
+    path('srt/buy/', srt_views.buy_tokens, name='srt_buy'),
+    path('srt/transactions/', srt_views.transactions, name='srt_transactions'),
+    path('srt/ventures/', srt_views.ventures, name='srt_ventures'),
+    path('srt/ventures/<int:project_id>/invest/', srt_views.venture_invest, name='srt_venture_invest'),
+    path('srt/investments/', srt_views.investments, name='srt_investments'),
+    path('srt/investments/<str:reference>/', srt_views.investment_detail, name='srt_investment_detail'),
+    path('srt/investments/<str:reference>/withdraw/', srt_views.withdraw_investment, name='srt_withdraw_investment'),
+    path('srt/withdraw/', srt_views.withdraw, name='srt_withdraw'),
+    path('srt/withdrawals/', srt_views.withdrawals, name='srt_withdrawals'),
+    path('srt/withdrawals/<str:reference>/', srt_views.withdrawal_detail, name='srt_withdrawal_detail'),
+    path('srt/withdrawals/<str:reference>/cancel/', srt_views.cancel_withdrawal, name='srt_cancel_withdrawal'),
     path('me/donations/', backer_views.my_donations, name='my_donations'),
     path('me/investments/', backer_views.my_investments, name='my_investments'),
     path('me/investments/<int:investment_id>/refund/', backer_views.refund_investment, name='refund_investment'),
