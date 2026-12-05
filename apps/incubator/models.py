@@ -1,5 +1,5 @@
-from django.db import models
 from ckeditor.fields import RichTextField
+from django.db import models
 
 
 class IncubatorAcceleratorPage(models.Model):
@@ -47,7 +47,9 @@ class IncubatorAcceleratorPage(models.Model):
     )
 
     # ── Who should apply ──────────────────────────────────────────────────────
-    who_section_title = models.CharField(max_length=200, default="You're the right fit if…")
+    who_section_title = models.CharField(
+        max_length=200, default="You're the right fit if…"
+    )
     who_section_intro = models.TextField(
         default=(
             "LaunchPadi is highly selective. We look for founders with the right mindset "
@@ -84,7 +86,7 @@ class IncubatorAcceleratorPage(models.Model):
     # ── Program description (rich text body) ──────────────────────────────────
     title = models.CharField(max_length=200, default="LaunchPadi Accelerator Program")
     program_description = RichTextField(blank=True, default="")
-    image = models.ImageField(upload_to='accelerator/', blank=True)
+    image = models.ImageField(upload_to="accelerator/", blank=True)
 
     # ── Application sidebar / status ──────────────────────────────────────────
     application_info = RichTextField(
@@ -100,7 +102,9 @@ class IncubatorAcceleratorPage(models.Model):
     cta_body_open = models.TextField(
         default="Applications are open now. It takes about 20 minutes. There's nothing to lose.",
     )
-    cta_title_closed = models.CharField(max_length=200, default="Interested in the next cohort?")
+    cta_title_closed = models.CharField(
+        max_length=200, default="Interested in the next cohort?"
+    )
     cta_body_closed = models.TextField(
         default=(
             "Applications are closed for this cycle. Join the waitlist and we'll notify you "
@@ -131,7 +135,7 @@ class ProgramPillar(models.Model):
     page = models.ForeignKey(
         IncubatorAcceleratorPage,
         on_delete=models.CASCADE,
-        related_name='pillars',
+        related_name="pillars",
     )
     title = models.CharField(max_length=200)
     description = models.TextField()
@@ -156,7 +160,7 @@ class ProgramPillar(models.Model):
     is_active = models.BooleanField(default=True)
 
     class Meta:
-        ordering = ['order']
+        ordering = ["order"]
         verbose_name = "Program Pillar"
         verbose_name_plural = "Program Pillars"
 
@@ -168,7 +172,7 @@ class ApplicationStep(models.Model):
     page = models.ForeignKey(
         IncubatorAcceleratorPage,
         on_delete=models.CASCADE,
-        related_name='steps',
+        related_name="steps",
     )
     step_number = models.PositiveIntegerField()
     title = models.CharField(max_length=200)
@@ -176,7 +180,7 @@ class ApplicationStep(models.Model):
     order = models.PositiveIntegerField(default=0)
 
     class Meta:
-        ordering = ['order', 'step_number']
+        ordering = ["order", "step_number"]
         verbose_name = "Application Step"
         verbose_name_plural = "Application Steps"
 
@@ -188,7 +192,7 @@ class WhatWeLookForItem(models.Model):
     page = models.ForeignKey(
         IncubatorAcceleratorPage,
         on_delete=models.CASCADE,
-        related_name='look_for_items',
+        related_name="look_for_items",
     )
     title = models.CharField(max_length=200)
     description = models.TextField()
@@ -202,7 +206,7 @@ class WhatWeLookForItem(models.Model):
     order = models.PositiveIntegerField(default=0)
 
     class Meta:
-        ordering = ['order']
+        ordering = ["order"]
         verbose_name = "What We Look For"
         verbose_name_plural = "What We Look For (criteria)"
 
@@ -211,44 +215,77 @@ class WhatWeLookForItem(models.Model):
 
 
 class IncubatorApplication(models.Model):
-    project = models.CharField(max_length=200, default='')
-    applicant_name = models.CharField(max_length=200, default='')
-    applicant_email = models.EmailField(default='')
-    applicant_phone = models.CharField(max_length=20, blank=True, default='')
-    applicant_company = models.CharField(max_length=200, blank=True, default='')
+    project = models.CharField(max_length=200, default="")
+    applicant_name = models.CharField(max_length=200, default="")
+    applicant_email = models.EmailField(default="")
+    applicant_phone = models.CharField(max_length=20, blank=True, default="")
+    applicant_company = models.CharField(max_length=200, blank=True, default="")
 
-    website = models.URLField(blank=True, default='www.website.com')
+    website = models.URLField(blank=True, default="www.website.com")
     stage = models.CharField(
         max_length=50,
         choices=[
-            ('idea', 'Idea Stage'),
-            ('mvp', 'Minimum Viable Product'),
-            ('launched', 'Launched'),
-            ('growing', 'Growing/Scaling'),
+            ("idea", "Idea Stage"),
+            ("mvp", "Minimum Viable Product"),
+            ("launched", "Launched"),
+            ("growing", "Growing/Scaling"),
         ],
-        default='idea',
+        default="idea",
     )
-    industry = models.CharField(max_length=100, default='', help_text="e.g. FinTech, AgriTech, HealthTech")
+    industry = models.CharField(
+        max_length=100, default="", help_text="e.g. FinTech, AgriTech, HealthTech"
+    )
 
-    application_text = RichTextField(blank=True, default='', help_text="Describe your startup and what problem it solves")
-    traction = RichTextField(blank=True, default='', help_text="Mention any traction, pilot users, revenue, etc.")
-    team_background = RichTextField(blank=True, default='', help_text="Tell us about your team and why you're the right people to build this")
-    goals_for_program = models.TextField(blank=True, default='', help_text="What do you hope to achieve during the accelerator?")
-    funding_raised = models.CharField(max_length=100, blank=True, default='', help_text="e.g. $10,000 in grants, $5,000 from friends & family")
-    funding_needed = models.CharField(max_length=100, blank=True, default='', help_text="How much are you looking to raise post-program?")
+    application_text = RichTextField(
+        blank=True,
+        default="",
+        help_text="Describe your startup and what problem it solves",
+    )
+    traction = RichTextField(
+        blank=True,
+        default="",
+        help_text="Mention any traction, pilot users, revenue, etc.",
+    )
+    team_background = RichTextField(
+        blank=True,
+        default="",
+        help_text="Tell us about your team and why you're the right people to build this",
+    )
+    goals_for_program = models.TextField(
+        blank=True,
+        default="",
+        help_text="What do you hope to achieve during the accelerator?",
+    )
+    funding_raised = models.CharField(
+        max_length=100,
+        blank=True,
+        default="",
+        help_text="e.g. $10,000 in grants, $5,000 from friends & family",
+    )
+    funding_needed = models.CharField(
+        max_length=100,
+        blank=True,
+        default="",
+        help_text="How much are you looking to raise post-program?",
+    )
 
-    pitch_deck = models.FileField(upload_to='pitch_decks/', default='', blank=True, help_text="Upload your pitch deck (PDF, max 10MB)")
+    pitch_deck = models.FileField(
+        upload_to="pitch_decks/",
+        default="",
+        blank=True,
+        help_text="Upload your pitch deck (PDF, max 10MB)",
+    )
 
     application_date = models.DateTimeField(auto_now_add=True)
     status = models.CharField(
         max_length=20,
         choices=[
-            ('pending', 'Pending'),
-            ('approved', 'Approved'),
-            ('rejected', 'Rejected'),
-            ('waitlisted', 'Waitlisted'),
+            ("pending", "Pending"),
+            ("approved", "Approved"),
+            ("rejected", "Rejected"),
+            ("waitlisted", "Waitlisted"),
         ],
-        default='pending',
+        default="pending",
     )
     reviewed = models.BooleanField(default=False)
     lms_provisioned = models.BooleanField(

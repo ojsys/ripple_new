@@ -1,23 +1,22 @@
-from .models import SocialMediaLink, SiteSettings
+from .models import SiteSettings, SocialMediaLink
+
 
 def social_links(request):
-    return {
-        'social_links': SocialMediaLink.objects.all().order_by('order')
-    }
+    return {"social_links": SocialMediaLink.objects.all().order_by("order")}
+
 
 def site_settings(request):
     try:
         settings = SiteSettings.load()
     except Exception:
         settings = None
-    return {
-        'site_settings': settings
-    }
+    return {"site_settings": settings}
 
 
 def impersonation(request):
-    """Superuser behind an impersonated session, for the banner in base.html."""
+    """Superuser behind an impersonated session, for the impersonation banner."""
     from apps.accounts.impersonation import get_impersonator
-    if not hasattr(request, 'session'):
+
+    if not hasattr(request, "session"):
         return {}
-    return {'impersonator': get_impersonator(request)}
+    return {"impersonator": get_impersonator(request)}

@@ -1,8 +1,10 @@
 """
 Core template tags and filters for the Ripple application.
 """
-from django import template
+
 from decimal import Decimal
+
+from django import template
 
 register = template.Library()
 
@@ -36,7 +38,7 @@ def divide(value, arg):
     return float(value) / float(arg)
 
 
-@register.filter(name='split')
+@register.filter(name="split")
 def split(value, arg):
     """Split the value by the argument and return the list"""
     if value is None:
@@ -58,9 +60,9 @@ def sum_attr(queryset, attr_name):
 @register.filter
 def filter_by(queryset, filter_string):
     """Filter a queryset by attribute=value"""
-    if not filter_string or ',' not in filter_string:
+    if not filter_string or "," not in filter_string:
         return queryset
 
-    attr, value = filter_string.split(',', 1)
+    attr, value = filter_string.split(",", 1)
     kwargs = {attr: value}
     return [obj for obj in queryset if str(getattr(obj, attr, None)) == value]

@@ -1,40 +1,21 @@
-{% extends 'base.html' %}
-
-{% block title %}Log in as {{ target.email }} - StartUpRipple{% endblock %}
-
+{% extends 'standalone.html' %}
+{% block title %}Log in as {{ target.email }} · StartUpRipple{% endblock %}
 {% block content %}
-<div class="container py-5" style="margin-top: 70px; max-width: 640px;">
-    <div class="card border-danger">
-        <div class="card-body p-4">
-            <h4 class="mb-3"><i class="fas fa-user-secret text-danger me-2"></i>Log in as this user?</h4>
-
-            <table class="table table-sm mb-4">
-                <tr><th style="width: 35%;">Name</th><td>{{ target.get_full_name|default:"—" }}</td></tr>
-                <tr><th>Email</th><td>{{ target.email }}</td></tr>
-                <tr><th>User type</th><td>{{ target.get_user_type_display|default:target.user_type }}</td></tr>
-            </table>
-
-            <div class="alert alert-warning small">
-                You will see the site exactly as this user does. Anything you do — submitting forms,
-                withdrawals, investments, payments — is done <strong>as them</strong>. A red bar at the
-                bottom of every page lets you switch back. This is recorded in the admin history.
-            </div>
-
-            <form method="post">
-                {% csrf_token %}
-                <div class="mb-3">
-                    <label for="reason" class="form-label">Reason <span class="text-muted fw-normal">(optional, saved in the history)</span></label>
-                    <input type="text" id="reason" name="reason" class="form-control" maxlength="150"
-                           placeholder="e.g. Withdrawal stuck on pending — support ticket">
-                </div>
-                <div class="d-flex gap-2">
-                    <button type="submit" class="btn btn-danger">
-                        <i class="fas fa-sign-in-alt me-1"></i>Log in as {{ target.email }}
-                    </button>
-                    <a href="{% url 'admin:accounts_customuser_change' target.pk %}" class="btn btn-outline-secondary">Cancel</a>
-                </div>
-            </form>
-        </div>
-    </div>
-</div>
+<p class="eyebrow danger">Staff · impersonation</p>
+<h1>Log in as this user?</h1>
+<dl>
+  <dt>Name</dt><dd>{{ target.get_full_name|default:"—" }}</dd>
+  <dt>Email</dt><dd>{{ target.email }}</dd>
+  <dt>Account type</dt><dd>{{ target.get_user_type_display|default:target.user_type }}</dd>
+</dl>
+<div class="note">You will see the site exactly as this user does. Anything you do (forms, withdrawals, investments, payments) is done <strong>as them</strong>. A red bar on every page lets you switch back. This is recorded in the admin history.</div>
+<form method="post">
+  {% csrf_token %}
+  <label for="reason">Reason <small>(optional, saved in the history)</small></label>
+  <input type="text" id="reason" name="reason" maxlength="150" placeholder="e.g. Withdrawal stuck on pending, support ticket">
+  <div class="actions">
+    <button type="submit" class="btn btn-danger">Log in as {{ target.email }}</button>
+    <a href="{% url 'admin:accounts_customuser_change' target.pk %}" class="btn btn-ghost">Cancel</a>
+  </div>
+</form>
 {% endblock %}

@@ -9,176 +9,360 @@ class Migration(migrations.Migration):
 
     initial = True
 
-    dependencies = [
-    ]
+    dependencies = []
 
     operations = [
         migrations.CreateModel(
-            name='Announcement',
+            name="Announcement",
             fields=[
-                ('id', models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
-                ('message', models.TextField()),
-                ('start_date', models.DateTimeField()),
-                ('end_date', models.DateTimeField()),
-                ('is_active', models.BooleanField(default=True)),
-                ('style', models.CharField(choices=[('info', 'Info (Blue)'), ('alert', 'Alert (Red)'), ('success', 'Success (Green)')], default='info', max_length=20)),
+                (
+                    "id",
+                    models.BigAutoField(
+                        auto_created=True,
+                        primary_key=True,
+                        serialize=False,
+                        verbose_name="ID",
+                    ),
+                ),
+                ("message", models.TextField()),
+                ("start_date", models.DateTimeField()),
+                ("end_date", models.DateTimeField()),
+                ("is_active", models.BooleanField(default=True)),
+                (
+                    "style",
+                    models.CharField(
+                        choices=[
+                            ("info", "Info (Blue)"),
+                            ("alert", "Alert (Red)"),
+                            ("success", "Success (Green)"),
+                        ],
+                        default="info",
+                        max_length=20,
+                    ),
+                ),
             ],
         ),
         migrations.CreateModel(
-            name='Contact',
+            name="Contact",
             fields=[
-                ('id', models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
-                ('name', models.CharField(max_length=100)),
-                ('email', models.EmailField(max_length=254)),
-                ('subject', models.CharField(max_length=255)),
-                ('message', models.TextField()),
-                ('created_at', models.DateTimeField(auto_now_add=True)),
+                (
+                    "id",
+                    models.BigAutoField(
+                        auto_created=True,
+                        primary_key=True,
+                        serialize=False,
+                        verbose_name="ID",
+                    ),
+                ),
+                ("name", models.CharField(max_length=100)),
+                ("email", models.EmailField(max_length=254)),
+                ("subject", models.CharField(max_length=255)),
+                ("message", models.TextField()),
+                ("created_at", models.DateTimeField(auto_now_add=True)),
             ],
             options={
-                'ordering': ['-created_at'],
+                "ordering": ["-created_at"],
             },
         ),
         migrations.CreateModel(
-            name='HeroSlider',
+            name="HeroSlider",
             fields=[
-                ('id', models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
-                ('title', models.CharField(blank=True, max_length=255)),
-                ('subtitle', models.TextField(blank=True)),
-                ('image', models.ImageField(upload_to='slider_images/')),
-                ('is_active', models.BooleanField(default=True)),
-                ('created_at', models.DateTimeField(auto_now_add=True)),
+                (
+                    "id",
+                    models.BigAutoField(
+                        auto_created=True,
+                        primary_key=True,
+                        serialize=False,
+                        verbose_name="ID",
+                    ),
+                ),
+                ("title", models.CharField(blank=True, max_length=255)),
+                ("subtitle", models.TextField(blank=True)),
+                ("image", models.ImageField(upload_to="slider_images/")),
+                ("is_active", models.BooleanField(default=True)),
+                ("created_at", models.DateTimeField(auto_now_add=True)),
             ],
         ),
         migrations.CreateModel(
-            name='SEOSettings',
+            name="SEOSettings",
             fields=[
-                ('id', models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
-                ('meta_title', models.CharField(blank=True, max_length=60)),
-                ('meta_description', models.TextField(blank=True, max_length=160)),
-                ('meta_keywords', models.CharField(blank=True, max_length=255)),
-                ('og_image', models.ImageField(blank=True, upload_to='seo/')),
+                (
+                    "id",
+                    models.BigAutoField(
+                        auto_created=True,
+                        primary_key=True,
+                        serialize=False,
+                        verbose_name="ID",
+                    ),
+                ),
+                ("meta_title", models.CharField(blank=True, max_length=60)),
+                ("meta_description", models.TextField(blank=True, max_length=160)),
+                ("meta_keywords", models.CharField(blank=True, max_length=255)),
+                ("og_image", models.ImageField(blank=True, upload_to="seo/")),
             ],
         ),
         migrations.CreateModel(
-            name='SiteSettings',
+            name="SiteSettings",
             fields=[
-                ('id', models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
-                ('site_name', models.CharField(default='StartUpRipples', max_length=100)),
-                ('logo', models.ImageField(blank=True, upload_to='site/logo/')),
-                ('favicon', models.ImageField(blank=True, upload_to='site/favicon/')),
-                ('primary_color', models.CharField(default='#28a745', max_length=7)),
-                ('secondary_color', models.CharField(default='#2c3e50', max_length=7)),
+                (
+                    "id",
+                    models.BigAutoField(
+                        auto_created=True,
+                        primary_key=True,
+                        serialize=False,
+                        verbose_name="ID",
+                    ),
+                ),
+                (
+                    "site_name",
+                    models.CharField(default="StartUpRipples", max_length=100),
+                ),
+                ("logo", models.ImageField(blank=True, upload_to="site/logo/")),
+                ("favicon", models.ImageField(blank=True, upload_to="site/favicon/")),
+                ("primary_color", models.CharField(default="#28a745", max_length=7)),
+                ("secondary_color", models.CharField(default="#2c3e50", max_length=7)),
             ],
             options={
-                'verbose_name_plural': 'Site Settings',
+                "verbose_name_plural": "Site Settings",
             },
         ),
         migrations.CreateModel(
-            name='TeamMember',
+            name="TeamMember",
             fields=[
-                ('id', models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
-                ('name', models.CharField(max_length=100)),
-                ('position', models.CharField(max_length=100)),
-                ('bio', ckeditor.fields.RichTextField()),
-                ('image', models.ImageField(blank=True, upload_to='team/')),
-                ('linkedin_url', models.URLField(blank=True)),
-                ('email', models.EmailField(blank=True, help_text='Contact email for the team member', max_length=254)),
-                ('is_active', models.BooleanField(default=True, help_text='Indicate if the team member is currently active')),
-                ('is_visible', models.BooleanField(default=True, help_text='Indicate if the team member should be visible on the site')),
-                ('created_at', models.DateTimeField(auto_now_add=True)),
-                ('updated_at', models.DateTimeField(auto_now=True)),
-                ('order', models.PositiveIntegerField(default=0)),
+                (
+                    "id",
+                    models.BigAutoField(
+                        auto_created=True,
+                        primary_key=True,
+                        serialize=False,
+                        verbose_name="ID",
+                    ),
+                ),
+                ("name", models.CharField(max_length=100)),
+                ("position", models.CharField(max_length=100)),
+                ("bio", ckeditor.fields.RichTextField()),
+                ("image", models.ImageField(blank=True, upload_to="team/")),
+                ("linkedin_url", models.URLField(blank=True)),
+                (
+                    "email",
+                    models.EmailField(
+                        blank=True,
+                        help_text="Contact email for the team member",
+                        max_length=254,
+                    ),
+                ),
+                (
+                    "is_active",
+                    models.BooleanField(
+                        default=True,
+                        help_text="Indicate if the team member is currently active",
+                    ),
+                ),
+                (
+                    "is_visible",
+                    models.BooleanField(
+                        default=True,
+                        help_text="Indicate if the team member should be visible on the site",
+                    ),
+                ),
+                ("created_at", models.DateTimeField(auto_now_add=True)),
+                ("updated_at", models.DateTimeField(auto_now=True)),
+                ("order", models.PositiveIntegerField(default=0)),
             ],
             options={
-                'ordering': ['order'],
+                "ordering": ["order"],
             },
         ),
         migrations.CreateModel(
-            name='Testimonial',
+            name="Testimonial",
             fields=[
-                ('id', models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
-                ('name', models.CharField(max_length=100)),
-                ('position', models.CharField(max_length=100)),
-                ('company', models.CharField(blank=True, max_length=100, null=True)),
-                ('image', models.ImageField(blank=True, null=True, upload_to='testimonials/')),
-                ('content', models.TextField()),
-                ('rating', models.IntegerField(choices=[(1, 1), (2, 2), (3, 3), (4, 4), (5, 5)], default=5)),
-                ('is_active', models.BooleanField(default=True)),
-                ('created_at', models.DateTimeField(auto_now_add=True)),
+                (
+                    "id",
+                    models.BigAutoField(
+                        auto_created=True,
+                        primary_key=True,
+                        serialize=False,
+                        verbose_name="ID",
+                    ),
+                ),
+                ("name", models.CharField(max_length=100)),
+                ("position", models.CharField(max_length=100)),
+                ("company", models.CharField(blank=True, max_length=100, null=True)),
+                (
+                    "image",
+                    models.ImageField(blank=True, null=True, upload_to="testimonials/"),
+                ),
+                ("content", models.TextField()),
+                (
+                    "rating",
+                    models.IntegerField(
+                        choices=[(1, 1), (2, 2), (3, 3), (4, 4), (5, 5)], default=5
+                    ),
+                ),
+                ("is_active", models.BooleanField(default=True)),
+                ("created_at", models.DateTimeField(auto_now_add=True)),
             ],
             options={
-                'ordering': ['-created_at'],
+                "ordering": ["-created_at"],
             },
         ),
         migrations.CreateModel(
-            name='ThemeSettings',
+            name="ThemeSettings",
             fields=[
-                ('id', models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
-                ('primary_color', models.CharField(default='#28a745', max_length=7)),
-                ('secondary_color', models.CharField(default='#2c3e50', max_length=7)),
-                ('custom_css', models.TextField(blank=True)),
+                (
+                    "id",
+                    models.BigAutoField(
+                        auto_created=True,
+                        primary_key=True,
+                        serialize=False,
+                        verbose_name="ID",
+                    ),
+                ),
+                ("primary_color", models.CharField(default="#28a745", max_length=7)),
+                ("secondary_color", models.CharField(default="#2c3e50", max_length=7)),
+                ("custom_css", models.TextField(blank=True)),
             ],
         ),
         migrations.CreateModel(
-            name='HeaderLink',
+            name="HeaderLink",
             fields=[
-                ('id', models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
-                ('title', models.CharField(max_length=50)),
-                ('url', models.CharField(max_length=200)),
-                ('order', models.PositiveIntegerField(default=0)),
-                ('is_active', models.BooleanField(default=True)),
-                ('site_settings', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='header_links', to='cms.sitesettings')),
+                (
+                    "id",
+                    models.BigAutoField(
+                        auto_created=True,
+                        primary_key=True,
+                        serialize=False,
+                        verbose_name="ID",
+                    ),
+                ),
+                ("title", models.CharField(max_length=50)),
+                ("url", models.CharField(max_length=200)),
+                ("order", models.PositiveIntegerField(default=0)),
+                ("is_active", models.BooleanField(default=True)),
+                (
+                    "site_settings",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name="header_links",
+                        to="cms.sitesettings",
+                    ),
+                ),
             ],
             options={
-                'ordering': ['order'],
+                "ordering": ["order"],
             },
         ),
         migrations.CreateModel(
-            name='FooterSection',
+            name="FooterSection",
             fields=[
-                ('id', models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
-                ('title', models.CharField(max_length=50)),
-                ('content', models.TextField(help_text='HTML content')),
-                ('order', models.PositiveIntegerField(default=0)),
-                ('site_settings', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='footer_sections', to='cms.sitesettings')),
+                (
+                    "id",
+                    models.BigAutoField(
+                        auto_created=True,
+                        primary_key=True,
+                        serialize=False,
+                        verbose_name="ID",
+                    ),
+                ),
+                ("title", models.CharField(max_length=50)),
+                ("content", models.TextField(help_text="HTML content")),
+                ("order", models.PositiveIntegerField(default=0)),
+                (
+                    "site_settings",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name="footer_sections",
+                        to="cms.sitesettings",
+                    ),
+                ),
             ],
             options={
-                'ordering': ['order'],
+                "ordering": ["order"],
             },
         ),
         migrations.CreateModel(
-            name='SocialMediaLink',
+            name="SocialMediaLink",
             fields=[
-                ('id', models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
-                ('platform', models.CharField(choices=[('facebook', 'Facebook'), ('twitter', 'Twitter'), ('linkedin', 'LinkedIn'), ('instagram', 'Instagram'), ('youtube', 'YouTube')], max_length=20)),
-                ('url', models.URLField()),
-                ('order', models.PositiveIntegerField(default=0)),
-                ('site_settings', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='social_links', to='cms.sitesettings')),
+                (
+                    "id",
+                    models.BigAutoField(
+                        auto_created=True,
+                        primary_key=True,
+                        serialize=False,
+                        verbose_name="ID",
+                    ),
+                ),
+                (
+                    "platform",
+                    models.CharField(
+                        choices=[
+                            ("facebook", "Facebook"),
+                            ("twitter", "Twitter"),
+                            ("linkedin", "LinkedIn"),
+                            ("instagram", "Instagram"),
+                            ("youtube", "YouTube"),
+                        ],
+                        max_length=20,
+                    ),
+                ),
+                ("url", models.URLField()),
+                ("order", models.PositiveIntegerField(default=0)),
+                (
+                    "site_settings",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name="social_links",
+                        to="cms.sitesettings",
+                    ),
+                ),
             ],
             options={
-                'ordering': ['order'],
+                "ordering": ["order"],
             },
         ),
         migrations.CreateModel(
-            name='AboutPage',
+            name="AboutPage",
             fields=[
-                ('id', models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
-                ('title', models.CharField(max_length=200)),
-                ('content', ckeditor.fields.RichTextField()),
-                ('mission', models.TextField()),
-                ('vision', models.TextField()),
-                ('core_values', ckeditor.fields.RichTextField()),
-                ('about_image', models.ImageField(blank=True, upload_to='about/')),
-                ('about_video', models.FileField(blank=True, upload_to='about/videos/')),
-                ('about_video_thumbnail', models.ImageField(blank=True, upload_to='about/thumbnails/')),
-                ('about_video_description', models.TextField(blank=True)),
-                ('about_video_url', models.URLField(blank=True)),
-                ('about_video_embed_code', models.TextField(blank=True, help_text='Embed code for the video, e.g., from YouTube')),
-                ('last_updated', models.DateTimeField(auto_now=True)),
-                ('team_members', models.ManyToManyField(blank=True, to='cms.teammember')),
+                (
+                    "id",
+                    models.BigAutoField(
+                        auto_created=True,
+                        primary_key=True,
+                        serialize=False,
+                        verbose_name="ID",
+                    ),
+                ),
+                ("title", models.CharField(max_length=200)),
+                ("content", ckeditor.fields.RichTextField()),
+                ("mission", models.TextField()),
+                ("vision", models.TextField()),
+                ("core_values", ckeditor.fields.RichTextField()),
+                ("about_image", models.ImageField(blank=True, upload_to="about/")),
+                (
+                    "about_video",
+                    models.FileField(blank=True, upload_to="about/videos/"),
+                ),
+                (
+                    "about_video_thumbnail",
+                    models.ImageField(blank=True, upload_to="about/thumbnails/"),
+                ),
+                ("about_video_description", models.TextField(blank=True)),
+                ("about_video_url", models.URLField(blank=True)),
+                (
+                    "about_video_embed_code",
+                    models.TextField(
+                        blank=True,
+                        help_text="Embed code for the video, e.g., from YouTube",
+                    ),
+                ),
+                ("last_updated", models.DateTimeField(auto_now=True)),
+                (
+                    "team_members",
+                    models.ManyToManyField(blank=True, to="cms.teammember"),
+                ),
             ],
             options={
-                'verbose_name_plural': 'About Page Content',
+                "verbose_name_plural": "About Page Content",
             },
         ),
     ]

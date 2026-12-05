@@ -6,13 +6,13 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('cms', '0010_alumni_founder'),
+        ("cms", "0010_alumni_founder"),
     ]
 
     operations = [
         migrations.AddField(
-            model_name='homepage',
-            name='show_alumni_section',
+            model_name="homepage",
+            name="show_alumni_section",
             field=models.BooleanField(default=False),
         ),
     ]

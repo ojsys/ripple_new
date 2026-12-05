@@ -7,79 +7,58 @@ on:
 jobs:
   lint:
     runs-on: ubuntu-latest
-    
+
     steps:
-    - uses: actions/checkout@v3
-    
+    - uses: actions/checkout@v4
+
     - name: Set up Python
-      uses: actions/setup-python@v4
+      uses: actions/setup-python@v5
       with:
         python-version: '3.12'
-        
-    - name: Install Dependencies
+
+    # Pinned so a new release can't fail the build on formatting alone.
+    # Black and isort read their settings (and excluded folders) from pyproject.toml.
+    - name: Install linters
       run: |
         python -m pip install --upgrade pip
-        pip install flake8 black isort
-        
-    - name: Check code formatting with Black
-      run: |
-        black --check .
-        
-    - name: Check import sorting with isort
-      run: |
-        isort --check-only --profile black .
-        
+        pip install black==26.10.1 isort==9.0.2 flake8==7.5.0
+
+    - name: Check formatting with Black
+      run: black --check .
+
+    - name: Check import order with isort
+      run: isort --check-only .
+
     - name: Lint with flake8
       run: |
-        flake8 . --count --select=E9,F63,F7,F82 --show-source --statistics
-        flake8 . --count --exit-zero --max-complexity=10 --max-line-length=127 --statistics
+        EXCLUDE=env,env_edit,node_modules,frontend,static,media,.git
+        flake8 . --exclude=$EXCLUDE --count --select=E9,F63,F7,F82 --show-source --statistics
+        flake8 . --exclude=$EXCLUDE --count --exit-zero --max-complexity=10 --max-line-length=127 --statistics
 
   test:
     runs-on: ubuntu-latest
-    
-    services:
-      mysql:
-        image: mysql:8.0
-        env:
-          MYSQL_ROOT_PASSWORD: root
-          MYSQL_DATABASE: test_db
-        ports:
-          - 3306:3306
-        options: --health-cmd="mysqladmin ping" --health-interval=10s --health-timeout=5s --health-retries=3
-    
+
+    # Development settings use SQLite, so no database service is needed.
+    env:
+      DJANGO_SETTINGS_MODULE: ripple.settings.development
+      SECRET_KEY: ci-only-not-a-secret
+
     steps:
-    - uses: actions/checkout@v3
-    
+    - uses: actions/checkout@v4
+
     - name: Set up Python
-      uses: actions/setup-python@v4
+      uses: actions/setup-python@v5
       with:
         python-version: '3.12'
-        
-    - name: Install Dependencies
+        cache: pip
+
+    - name: Install dependencies
       run: |
         python -m pip install --upgrade pip
         pip install -r requirements.txt
-        pip install pytest pytest-django pytest-cov
-        
-    - name: Create .env file
-      run: |
-        echo "SECRET_KEY=${{ secrets.SECRET_KEY }}" > .env
-        echo "DB_NAME=test_db" >> .env
-        echo "DB_USER=root" >> .env
-        echo "DB_PASSWORD=root" >> .env
-        echo "STRIPE_PUBLIC_KEY=${{ secrets.STRIPE_PUBLIC_KEY }}" >> .env
-        echo "STRIPE_SECRET_KEY=${{ secrets.STRIPE_SECRET_KEY }}" >> .env
-        echo "EMAIL_HOST_USER=${{ secrets.EMAIL_HOST_USER }}" >> .env
-        echo "EMAIL_HOST_PASSWORD=${{ secrets.EMAIL_HOST_PASSWORD }}" >> .env
-        echo "PAYSTACK_PUBLIC_KEY=${{ secrets.PAYSTACK_PUBLIC_KEY }}" >> .env
-        echo "PAYSTACK_SECRET_KEY=${{ secrets.PAYSTACK_SECRET_KEY }}" >> .env
-        
-    - name: Run Tests with Coverage
-      run: |
-        pytest --cov=. --cov-report=xml
-        
-    - name: Upload coverage to Codecov
-      uses: codecov/codecov-action@v3
-      with:
-        file: ./coverage.xml
-        fail_ci_if_error: false
+
+    - name: Check for missing migrations
+      run: python manage.py makemigrations --check --dry-run
+
+    - name: Run tests
+      run: python manage.py test

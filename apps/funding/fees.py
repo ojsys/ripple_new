@@ -19,20 +19,22 @@ Founder Withdrawal Fee:
 
 All monetary values are in NGN (Naira) unless stated otherwise.
 """
-from datetime import datetime, timezone as dt_timezone
-from decimal import Decimal, ROUND_HALF_UP
 
-NGN_PER_USD = Decimal('1600')
-NGN_PER_SRT = Decimal('2000')   # 1 SRT = ₦2,000
+from datetime import datetime
+from datetime import timezone as dt_timezone
+from decimal import ROUND_HALF_UP, Decimal
 
-PAYSTACK_LOCAL_RATE     = Decimal('0.015')
-PAYSTACK_INTL_RATE      = Decimal('0.039')
-PAYSTACK_FLAT_FEE       = Decimal('100')
-PAYSTACK_FLAT_THRESHOLD = Decimal('2500')   # ₦100 waived if amount < this
-PAYSTACK_LOCAL_CAP      = Decimal('2000')   # max Paystack fee for local txns
+NGN_PER_USD = Decimal("1600")
+NGN_PER_SRT = Decimal("2000")  # 1 SRT = ₦2,000
 
-ADMIN_RATE = Decimal('0.02')    # 2% platform admin fee (legacy withdrawals)
-WITHDRAWAL_FEE_RATE = Decimal('0.04')   # 4% fee on each founder withdrawal
+PAYSTACK_LOCAL_RATE = Decimal("0.015")
+PAYSTACK_INTL_RATE = Decimal("0.039")
+PAYSTACK_FLAT_FEE = Decimal("100")
+PAYSTACK_FLAT_THRESHOLD = Decimal("2500")  # ₦100 waived if amount < this
+PAYSTACK_LOCAL_CAP = Decimal("2000")  # max Paystack fee for local txns
+
+ADMIN_RATE = Decimal("0.02")  # 2% platform admin fee (legacy withdrawals)
+WITHDRAWAL_FEE_RATE = Decimal("0.04")  # 4% fee on each founder withdrawal
 
 # Platform revenue: investments before this date earn the 2% admin fee. From
 # this date on the platform earns the 4% withdrawal fee instead, counted when
@@ -48,15 +50,19 @@ def paystack_fee_ngn(amount_ngn: Decimal, is_international: bool = False) -> Dec
     if is_international:
         fee = PAYSTACK_INTL_RATE * amount_ngn + PAYSTACK_FLAT_FEE
     else:
-        flat = PAYSTACK_FLAT_FEE if amount_ngn >= PAYSTACK_FLAT_THRESHOLD else Decimal('0')
+        flat = (
+            PAYSTACK_FLAT_FEE if amount_ngn >= PAYSTACK_FLAT_THRESHOLD else Decimal("0")
+        )
         fee = PAYSTACK_LOCAL_RATE * amount_ngn + flat
         fee = min(fee, PAYSTACK_LOCAL_CAP)
-    return fee.quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)
+    return fee.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
 
 
 def admin_fee_ngn(amount_ngn: Decimal) -> Decimal:
     """2% platform admin fee on the gross NGN amount."""
-    return (ADMIN_RATE * Decimal(str(amount_ngn))).quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)
+    return (ADMIN_RATE * Decimal(str(amount_ngn))).quantize(
+        Decimal("0.01"), rounding=ROUND_HALF_UP
+    )
 
 
 def total_fee_ngn(amount_ngn: Decimal, is_international: bool = False) -> Decimal:
@@ -83,16 +89,21 @@ def gross_up_ngn(net_amount_ngn: Decimal, is_international: bool = False) -> Dec
         else:
             # Flat fee applies: fee = 1.5% * charged + ₦100
             charged_with_flat = (net + PAYSTACK_FLAT_FEE) / (1 - PAYSTACK_LOCAL_RATE)
-            if PAYSTACK_LOCAL_RATE * charged_with_flat + PAYSTACK_FLAT_FEE > PAYSTACK_LOCAL_CAP:
+            if (
+                PAYSTACK_LOCAL_RATE * charged_with_flat + PAYSTACK_FLAT_FEE
+                > PAYSTACK_LOCAL_CAP
+            ):
                 # Fee would exceed cap — just add the capped fee flat
                 charged = net + PAYSTACK_LOCAL_CAP
             else:
                 charged = charged_with_flat
 
-    return charged.quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)
+    return charged.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
 
 
-def processing_fee_for_payer_ngn(net_amount_ngn: Decimal, is_international: bool = False) -> Decimal:
+def processing_fee_for_payer_ngn(
+    net_amount_ngn: Decimal, is_international: bool = False
+) -> Decimal:
     """The extra amount the payer will be charged to cover the processing fee."""
     return gross_up_ngn(net_amount_ngn, is_international) - Decimal(str(net_amount_ngn))
 
@@ -100,13 +111,13 @@ def processing_fee_for_payer_ngn(net_amount_ngn: Decimal, is_international: bool
 def net_ngn(amount_ngn: Decimal, is_international: bool = False) -> Decimal:
     """Net amount founder receives after all fees, in NGN."""
     gross = Decimal(str(amount_ngn))
-    return max(Decimal('0'), gross - total_fee_ngn(gross, is_international))
+    return max(Decimal("0"), gross - total_fee_ngn(gross, is_international))
 
 
 def net_usd(amount_ngn: Decimal, is_international: bool = False) -> Decimal:
     """Net amount founder receives after all fees, converted to USD."""
     return (net_ngn(amount_ngn, is_international) / NGN_PER_USD).quantize(
-        Decimal('0.01'), rounding=ROUND_HALF_UP
+        Decimal("0.01"), rounding=ROUND_HALF_UP
     )
 
 
@@ -135,7 +146,7 @@ def platform_fee_summary():
     """
     from apps.funding.models import Investment
 
-    COUNTING_STATUSES = ('pending_approval', 'active', 'approved', 'completed')
+    COUNTING_STATUSES = ("pending_approval", "active", "approved", "completed")
 
     direct_investments = Investment.objects.filter(
         status__in=COUNTING_STATUSES,
@@ -143,15 +154,16 @@ def platform_fee_summary():
 
     try:
         from apps.srt.models import VentureInvestment
+
         srt_investments = VentureInvestment.objects.filter(
-            status__in=('active', 'matured'),
+            status__in=("active", "matured"),
         )
     except Exception:
         srt_investments = []
 
-    legacy_fees = Decimal('0')   # 2% on investments before FEE_CHANGE_DATE
-    gross_direct = Decimal('0')
-    gross_srt    = Decimal('0')
+    legacy_fees = Decimal("0")  # 2% on investments before FEE_CHANGE_DATE
+    gross_direct = Decimal("0")
+    gross_srt = Decimal("0")
     txn_count = 0
 
     def add_fee(gross, created_at):
@@ -171,29 +183,29 @@ def platform_fee_summary():
         add_fee(g, inv.created_at)
         txn_count += 1
 
-    adm_fees    = legacy_fees
+    adm_fees = legacy_fees
     gross_total = gross_direct + gross_srt
-    net_total   = max(Decimal('0'), gross_total - adm_fees)
+    net_total = max(Decimal("0"), gross_total - adm_fees)
 
     def to_usd(ngn):
-        return (ngn / NGN_PER_USD).quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)
+        return (ngn / NGN_PER_USD).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
 
     return {
-        'gross_direct_ngn':  gross_direct.quantize(Decimal('0.01')),
-        'gross_srt_ngn':     gross_srt.quantize(Decimal('0.01')),
-        'gross_total_ngn':   gross_total.quantize(Decimal('0.01')),
-        'admin_fees_ngn':    adm_fees.quantize(Decimal('0.01')),
-        'total_fees_ngn':    adm_fees.quantize(Decimal('0.01')),
-        'net_total_ngn':     net_total.quantize(Decimal('0.01')),
-        'net_total_usd':     to_usd(net_total),
-        'gross_direct_usd':  to_usd(gross_direct),
-        'gross_srt_usd':     to_usd(gross_srt),
-        'gross_total_usd':   to_usd(gross_total),
-        'admin_fees_usd':    to_usd(adm_fees),
-        'total_fees_usd':    to_usd(adm_fees),
-        'legacy_fees_ngn':   legacy_fees.quantize(Decimal('0.01')),
-        'legacy_fees_usd':   to_usd(legacy_fees),
-        'total_transactions': txn_count,
+        "gross_direct_ngn": gross_direct.quantize(Decimal("0.01")),
+        "gross_srt_ngn": gross_srt.quantize(Decimal("0.01")),
+        "gross_total_ngn": gross_total.quantize(Decimal("0.01")),
+        "admin_fees_ngn": adm_fees.quantize(Decimal("0.01")),
+        "total_fees_ngn": adm_fees.quantize(Decimal("0.01")),
+        "net_total_ngn": net_total.quantize(Decimal("0.01")),
+        "net_total_usd": to_usd(net_total),
+        "gross_direct_usd": to_usd(gross_direct),
+        "gross_srt_usd": to_usd(gross_srt),
+        "gross_total_usd": to_usd(gross_total),
+        "admin_fees_usd": to_usd(adm_fees),
+        "total_fees_usd": to_usd(adm_fees),
+        "legacy_fees_ngn": legacy_fees.quantize(Decimal("0.01")),
+        "legacy_fees_usd": to_usd(legacy_fees),
+        "total_transactions": txn_count,
     }
 
 
@@ -204,30 +216,46 @@ def withdrawal_fee_summary():
         partner_fees_*  – fee on SRT partners cashing out tokens (4%)
     """
     from django.db.models import Count, Sum
+
     from apps.funding.models import FounderWithdrawalRequest
     from apps.srt.models import TokenWithdrawal
 
-    founder = FounderWithdrawalRequest.objects.filter(status='completed', fee_rate__isnull=False).aggregate(
-        ngn=Sum('fee_ngn'), usd=Sum('fee_usd'), count=Count('id'),
+    founder = FounderWithdrawalRequest.objects.filter(
+        status="completed", fee_rate__isnull=False
+    ).aggregate(
+        ngn=Sum("fee_ngn"),
+        usd=Sum("fee_usd"),
+        count=Count("id"),
     )
-    partner = TokenWithdrawal.objects.filter(status='completed').aggregate(
-        ngn=Sum('fee'), count=Count('id'),
+    partner = TokenWithdrawal.objects.filter(status="completed").aggregate(
+        ngn=Sum("fee"),
+        count=Count("id"),
     )
-    partner_ngn = partner['ngn'] or Decimal('0')
+    partner_ngn = partner["ngn"] or Decimal("0")
 
     return {
-        'founder_fees_ngn': founder['ngn'] or Decimal('0'),
-        'founder_fees_usd': founder['usd'] or Decimal('0'),
-        'founder_count':    founder['count'],
-        'partner_fees_ngn': partner_ngn,
-        'partner_fees_usd': (partner_ngn / NGN_PER_USD).quantize(Decimal('0.01'), rounding=ROUND_HALF_UP),
-        'partner_count':    partner['count'],
+        "founder_fees_ngn": founder["ngn"] or Decimal("0"),
+        "founder_fees_usd": founder["usd"] or Decimal("0"),
+        "founder_count": founder["count"],
+        "partner_fees_ngn": partner_ngn,
+        "partner_fees_usd": (partner_ngn / NGN_PER_USD).quantize(
+            Decimal("0.01"), rounding=ROUND_HALF_UP
+        ),
+        "partner_count": partner["count"],
     }
 
 
-def summarise_project_fees(project):
+# Investments the founder has accepted ('active' is the legacy name for approved).
+APPROVED_INVESTMENT_STATUSES = ("approved", "active", "completed")
+
+
+def summarise_project_fees(project, approved_only=False):
     """
     Compute a full fee breakdown for a project's investments.
+
+    approved_only=True leaves out investments still awaiting the founder's
+    approval. Withdrawable balances use it: a founder could otherwise withdraw
+    money and then reject (and refund) the investment it came from.
 
     Returns a dict:
         gross_direct_ngn      – NGN received from direct fiat investments
@@ -244,7 +272,9 @@ def summarise_project_fees(project):
     """
     from apps.funding.models import Investment
 
-    COUNTING_STATUSES = ('pending_approval', 'active', 'approved', 'completed')
+    COUNTING_STATUSES = ("pending_approval", "active", "approved", "completed")
+    if approved_only:
+        COUNTING_STATUSES = APPROVED_INVESTMENT_STATUSES
 
     direct_investments = Investment.objects.filter(
         project=project,
@@ -254,17 +284,18 @@ def summarise_project_fees(project):
     # SRT investments linked to this project
     try:
         from apps.srt.models import VentureInvestment
+
         srt_investments = VentureInvestment.objects.filter(
             project=project,
-            status__in=('active', 'matured'),
+            status__in=("active", "matured"),
         )
     except Exception:
         srt_investments = []
 
-    ps_fees   = Decimal('0')
-    adm_fees  = Decimal('0')
-    gross_direct = Decimal('0')
-    gross_srt    = Decimal('0')
+    ps_fees = Decimal("0")
+    adm_fees = Decimal("0")
+    gross_direct = Decimal("0")
+    gross_srt = Decimal("0")
 
     for inv in direct_investments:
         g = investment_ngn(inv)
@@ -277,21 +308,21 @@ def summarise_project_fees(project):
         adm_fees += admin_fee_ngn(g)
 
     gross_total = gross_direct + gross_srt
-    total_fees  = adm_fees
-    net_total   = max(Decimal('0'), gross_total - total_fees)
+    total_fees = adm_fees
+    net_total = max(Decimal("0"), gross_total - total_fees)
 
     def to_usd(ngn):
-        return (ngn / NGN_PER_USD).quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)
+        return (ngn / NGN_PER_USD).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
 
     return {
-        'gross_direct_ngn':  gross_direct.quantize(Decimal('0.01')),
-        'gross_srt_ngn':     gross_srt.quantize(Decimal('0.01')),
-        'gross_total_ngn':   gross_total.quantize(Decimal('0.01')),
-        'admin_fees_ngn':    adm_fees.quantize(Decimal('0.01')),
-        'total_fees_ngn':    adm_fees.quantize(Decimal('0.01')),
-        'net_total_ngn':     net_total.quantize(Decimal('0.01')),
-        'net_total_usd':     to_usd(net_total),
-        'gross_direct_usd':  to_usd(gross_direct),
-        'gross_srt_usd':     to_usd(gross_srt),
-        'gross_total_usd':   to_usd(gross_total),
+        "gross_direct_ngn": gross_direct.quantize(Decimal("0.01")),
+        "gross_srt_ngn": gross_srt.quantize(Decimal("0.01")),
+        "gross_total_ngn": gross_total.quantize(Decimal("0.01")),
+        "admin_fees_ngn": adm_fees.quantize(Decimal("0.01")),
+        "total_fees_ngn": adm_fees.quantize(Decimal("0.01")),
+        "net_total_ngn": net_total.quantize(Decimal("0.01")),
+        "net_total_usd": to_usd(net_total),
+        "gross_direct_usd": to_usd(gross_direct),
+        "gross_srt_usd": to_usd(gross_srt),
+        "gross_total_usd": to_usd(gross_total),
     }

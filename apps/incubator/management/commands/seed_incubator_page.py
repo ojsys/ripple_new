@@ -1,137 +1,138 @@
 from django.core.management.base import BaseCommand
+
 from apps.incubator.models import (
+    ApplicationStep,
     IncubatorAcceleratorPage,
     ProgramPillar,
-    ApplicationStep,
     WhatWeLookForItem,
 )
 
 PILLARS = [
     {
-        'order': 1,
-        'title': '12-Week Curriculum',
-        'description': (
-            'A structured, self-paced program covering every aspect of early-stage company building — '
-            'from problem discovery to pitching investors. 48+ lessons, exercises, and deliverables.'
+        "order": 1,
+        "title": "12-Week Curriculum",
+        "description": (
+            "A structured, self-paced program covering every aspect of early-stage company building — "
+            "from problem discovery to pitching investors. 48+ lessons, exercises, and deliverables."
         ),
-        'icon_class': 'fas fa-graduation-cap',
-        'icon_color': '#26af59',
-        'bg_color': 'rgba(38,175,89,0.1)',
-        'cta_text': 'View curriculum',
-        'cta_url': '/lms/',
+        "icon_class": "fas fa-graduation-cap",
+        "icon_color": "#26af59",
+        "bg_color": "rgba(38,175,89,0.1)",
+        "cta_text": "View curriculum",
+        "cta_url": "/lms/",
     },
     {
-        'order': 2,
-        'title': 'Expert Mentorship',
-        'description': (
-            'Regular 1-on-1 and group sessions with operators, investors, and founders who\'ve built '
-            'in Nigeria. Real advice, not generic theory.'
+        "order": 2,
+        "title": "Expert Mentorship",
+        "description": (
+            "Regular 1-on-1 and group sessions with operators, investors, and founders who've built "
+            "in Nigeria. Real advice, not generic theory."
         ),
-        'icon_class': 'fas fa-user-tie',
-        'icon_color': '#2563eb',
-        'bg_color': 'rgba(37,99,235,0.1)',
-        'cta_text': '',
-        'cta_url': '',
+        "icon_class": "fas fa-user-tie",
+        "icon_color": "#2563eb",
+        "bg_color": "rgba(37,99,235,0.1)",
+        "cta_text": "",
+        "cta_url": "",
     },
     {
-        'order': 3,
-        'title': 'Cohort Community',
-        'description': (
-            'You\'ll build alongside a cohort of carefully selected founders at a similar stage. '
-            'Peer accountability, collaboration, and relationships that outlast the program.'
+        "order": 3,
+        "title": "Cohort Community",
+        "description": (
+            "You'll build alongside a cohort of carefully selected founders at a similar stage. "
+            "Peer accountability, collaboration, and relationships that outlast the program."
         ),
-        'icon_class': 'fas fa-users',
-        'icon_color': '#7c3aed',
-        'bg_color': 'rgba(124,58,237,0.1)',
-        'cta_text': '',
-        'cta_url': '',
+        "icon_class": "fas fa-users",
+        "icon_color": "#7c3aed",
+        "bg_color": "rgba(124,58,237,0.1)",
+        "cta_text": "",
+        "cta_url": "",
     },
     {
-        'order': 4,
-        'title': 'Demo Day & Funding',
-        'description': (
-            'The program ends with Demo Day — a curated pitch event in front of investors, angels, '
-            'and corporate partners. The best teams get direct investment consideration.'
+        "order": 4,
+        "title": "Demo Day & Funding",
+        "description": (
+            "The program ends with Demo Day — a curated pitch event in front of investors, angels, "
+            "and corporate partners. The best teams get direct investment consideration."
         ),
-        'icon_class': 'fas fa-trophy',
-        'icon_color': '#d97706',
-        'bg_color': 'rgba(217,119,6,0.1)',
-        'cta_text': '',
-        'cta_url': '',
+        "icon_class": "fas fa-trophy",
+        "icon_color": "#d97706",
+        "bg_color": "rgba(217,119,6,0.1)",
+        "cta_text": "",
+        "cta_url": "",
     },
 ]
 
 STEPS = [
     {
-        'order': 1,
-        'step_number': 1,
-        'title': 'Submit Application',
-        'description': 'Fill in the short online form — your background, problem, and why you\'re building this.',
+        "order": 1,
+        "step_number": 1,
+        "title": "Submit Application",
+        "description": "Fill in the short online form — your background, problem, and why you're building this.",
     },
     {
-        'order': 2,
-        'step_number': 2,
-        'title': 'Initial Review',
-        'description': 'Our team reviews every application. You\'ll hear back within 7 days of the deadline.',
+        "order": 2,
+        "step_number": 2,
+        "title": "Initial Review",
+        "description": "Our team reviews every application. You'll hear back within 7 days of the deadline.",
     },
     {
-        'order': 3,
-        'step_number': 3,
-        'title': 'Founder Conversation',
-        'description': 'Shortlisted founders get a 20-minute video call with the LaunchPadi team.',
+        "order": 3,
+        "step_number": 3,
+        "title": "Founder Conversation",
+        "description": "Shortlisted founders get a 20-minute video call with the LaunchPadi team.",
     },
     {
-        'order': 4,
-        'step_number': 4,
-        'title': 'Cohort Acceptance',
-        'description': 'Selected founders receive their offer and onboarding details. Day 1 begins!',
+        "order": 4,
+        "step_number": 4,
+        "title": "Cohort Acceptance",
+        "description": "Selected founders receive their offer and onboarding details. Day 1 begins!",
     },
 ]
 
 LOOK_FOR = [
     {
-        'order': 1,
-        'title': 'Genuine problem insight',
-        'description': (
-            'You\'ve experienced or deeply researched the problem. You understand who has it '
-            'and why it hasn\'t been solved.'
+        "order": 1,
+        "title": "Genuine problem insight",
+        "description": (
+            "You've experienced or deeply researched the problem. You understand who has it "
+            "and why it hasn't been solved."
         ),
-        'icon_class': 'fas fa-lightbulb',
-        'icon_color': '#26af59',
-        'bg_color': 'rgba(38,175,89,0.1)',
+        "icon_class": "fas fa-lightbulb",
+        "icon_color": "#26af59",
+        "bg_color": "rgba(38,175,89,0.1)",
     },
     {
-        'order': 2,
-        'title': 'Founder conviction',
-        'description': (
+        "order": 2,
+        "title": "Founder conviction",
+        "description": (
             'We care more about your "why" than how polished your idea is. '
-            'Tell us what keeps you up at night.'
+            "Tell us what keeps you up at night."
         ),
-        'icon_class': 'fas fa-fire',
-        'icon_color': '#2563eb',
-        'bg_color': 'rgba(37,99,235,0.1)',
+        "icon_class": "fas fa-fire",
+        "icon_color": "#2563eb",
+        "bg_color": "rgba(37,99,235,0.1)",
     },
     {
-        'order': 3,
-        'title': 'Team or commitment to build one',
-        'description': (
-            'Solo founders are welcome. We look at your plan for building the team '
-            'you need to execute.'
+        "order": 3,
+        "title": "Team or commitment to build one",
+        "description": (
+            "Solo founders are welcome. We look at your plan for building the team "
+            "you need to execute."
         ),
-        'icon_class': 'fas fa-users',
-        'icon_color': '#7c3aed',
-        'bg_color': 'rgba(124,58,237,0.1)',
+        "icon_class": "fas fa-users",
+        "icon_color": "#7c3aed",
+        "bg_color": "rgba(124,58,237,0.1)",
     },
     {
-        'order': 4,
-        'title': 'Nigerian / African market focus',
-        'description': (
-            'We build programs and networks specifically for the African ecosystem. '
-            'Your idea should be relevant to this context.'
+        "order": 4,
+        "title": "Nigerian / African market focus",
+        "description": (
+            "We build programs and networks specifically for the African ecosystem. "
+            "Your idea should be relevant to this context."
         ),
-        'icon_class': 'fas fa-map-marker-alt',
-        'icon_color': '#d97706',
-        'bg_color': 'rgba(217,119,6,0.1)',
+        "icon_class": "fas fa-map-marker-alt",
+        "icon_color": "#d97706",
+        "bg_color": "rgba(217,119,6,0.1)",
     },
 ]
 
@@ -176,10 +177,14 @@ preparation and the pitch event itself.</p>"""
 
 
 class Command(BaseCommand):
-    help = 'Seed the IncubatorAcceleratorPage with all default content'
+    help = "Seed the IncubatorAcceleratorPage with all default content"
 
     def add_arguments(self, parser):
-        parser.add_argument('--reset', action='store_true', help='Delete existing pillars/steps/criteria before seeding')
+        parser.add_argument(
+            "--reset",
+            action="store_true",
+            help="Delete existing pillars/steps/criteria before seeding",
+        )
 
     def handle(self, *args, **options):
         page = IncubatorAcceleratorPage.load()
@@ -201,7 +206,9 @@ class Command(BaseCommand):
             "built for the Nigerian ecosystem."
         )
 
-        page.curriculum_section_title = "One module per week. Built for idea-stage founders."
+        page.curriculum_section_title = (
+            "One module per week. Built for idea-stage founders."
+        )
         page.curriculum_section_subtitle = (
             "Each week covers a new building block of your startup — with lessons, "
             "a practical exercise, and a deliverable you keep after the program."
@@ -217,7 +224,9 @@ class Command(BaseCommand):
         page.not_good_fit_items = NOT_FIT
         page.look_for_section_title = "What we look for in an application"
 
-        page.process_section_subtitle = "Four simple steps. The whole process takes less than 30 minutes."
+        page.process_section_subtitle = (
+            "Four simple steps. The whole process takes less than 30 minutes."
+        )
 
         page.title = "LaunchPadi Accelerator Program"
         page.program_description = PROGRAM_DESCRIPTION
@@ -233,7 +242,7 @@ class Command(BaseCommand):
         page.save()
         self.stdout.write("✓ Page settings saved")
 
-        if options['reset']:
+        if options["reset"]:
             ProgramPillar.objects.filter(page=page).delete()
             ApplicationStep.objects.filter(page=page).delete()
             WhatWeLookForItem.objects.filter(page=page).delete()
@@ -241,22 +250,25 @@ class Command(BaseCommand):
 
         for data in PILLARS:
             ProgramPillar.objects.update_or_create(
-                page=page, title=data['title'],
-                defaults={k: v for k, v in data.items() if k != 'title'},
+                page=page,
+                title=data["title"],
+                defaults={k: v for k, v in data.items() if k != "title"},
             )
         self.stdout.write(f"✓ {len(PILLARS)} program pillars seeded")
 
         for data in STEPS:
             ApplicationStep.objects.update_or_create(
-                page=page, step_number=data['step_number'],
-                defaults={k: v for k, v in data.items() if k != 'step_number'},
+                page=page,
+                step_number=data["step_number"],
+                defaults={k: v for k, v in data.items() if k != "step_number"},
             )
         self.stdout.write(f"✓ {len(STEPS)} application steps seeded")
 
         for data in LOOK_FOR:
             WhatWeLookForItem.objects.update_or_create(
-                page=page, title=data['title'],
-                defaults={k: v for k, v in data.items() if k != 'title'},
+                page=page,
+                title=data["title"],
+                defaults={k: v for k, v in data.items() if k != "title"},
             )
         self.stdout.write(f"✓ {len(LOOK_FOR)} 'what we look for' criteria seeded")
 

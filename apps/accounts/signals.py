@@ -1,15 +1,20 @@
+from django.conf import settings
+from django.contrib.auth.tokens import default_token_generator
+from django.core.mail import EmailMultiAlternatives
 from django.db.models.signals import post_save
 from django.dispatch import receiver
-from django.core.mail import EmailMultiAlternatives
-from django.conf import settings
-from apps.accounts.models import CustomUser
-from django.contrib.auth.tokens import default_token_generator
-from django.utils.http import urlsafe_base64_encode
-from django.utils.encoding import force_bytes
 from django.urls import reverse
+from django.utils.encoding import force_bytes
+from django.utils.http import urlsafe_base64_encode
+
+from apps.accounts.models import CustomUser
+from apps.accounts.tokens import email_verification_token
 from apps.core.email_templates import (
-    get_base_email_template, get_warning_box, get_link_box,
-    get_account_box, ICONS
+    ICONS,
+    get_account_box,
+    get_base_email_template,
+    get_link_box,
+    get_warning_box,
 )
 
 
@@ -18,7 +23,9 @@ def send_welcome_email_with_verification(sender, instance, created, **kwargs):
     try:
         if created:  # Only send when a new user is created
             # Generate verification token
-            token = default_token_generator.make_token(instance)
+            token = email_verification_token.make_token(
+                instance
+            )  # must match verify_email
             uid = urlsafe_base64_encode(force_bytes(instance.pk))
 
             # Create verification URL
@@ -29,7 +36,7 @@ def send_welcome_email_with_verification(sender, instance, created, **kwargs):
             # Build email content
             user_name = instance.get_full_name() or instance.username
 
-            content = f'''
+            content = f"""
             <p style="margin: 0 0 25px 0; font-size: 16px; line-height: 1.7; color: #4a5568; text-align: center;">
                 Hi <strong style="color: #1a1a2e;">{user_name}</strong>,
             </p>
@@ -41,17 +48,17 @@ def send_welcome_email_with_verification(sender, instance, created, **kwargs):
             <p style="margin: 0 0 30px 0; font-size: 16px; line-height: 1.7; color: #4a5568; text-align: center;">
                 To complete your registration and unlock all features, please verify your email address by clicking the button below.
             </p>
-            '''
+            """
 
             content += get_warning_box(
                 "<strong>Important:</strong> This verification link will expire in <strong>24 hours</strong> for security reasons."
             )
 
-            content += '''
+            content += """
             <p style="margin: 25px 0 15px 0; font-size: 14px; line-height: 1.6; color: #718096; text-align: center;">
                 If the button doesn't work, copy and paste this link into your browser:
             </p>
-            '''
+            """
             content += get_link_box(verify_url)
 
             content += get_account_box("Your account email", instance.email)
@@ -63,8 +70,8 @@ def send_welcome_email_with_verification(sender, instance, created, **kwargs):
                 button_text="Verify My Email",
                 button_url=verify_url,
                 header_color="#26af59",
-                icon=ICONS['wave'],
-                footer_text="Didn't create this account? You can safely ignore this email."
+                icon=ICONS["wave"],
+                footer_text="Didn't create this account? You can safely ignore this email.",
             )
 
             # Plain text version
@@ -104,7 +111,7 @@ def send_password_reset_email(user, reset_url):
         subject = "Reset Your StartUpRipple Password"
         user_name = user.get_full_name() or user.username
 
-        content = f'''
+        content = f"""
         <p style="margin: 0 0 25px 0; font-size: 16px; line-height: 1.7; color: #4a5568; text-align: center;">
             Hi <strong style="color: #1a1a2e;">{user_name}</strong>,
         </p>
@@ -112,17 +119,17 @@ def send_password_reset_email(user, reset_url):
         <p style="margin: 0 0 30px 0; font-size: 16px; line-height: 1.7; color: #4a5568; text-align: center;">
             We received a request to reset the password for your StartUpRipple account. Click the button below to create a new password.
         </p>
-        '''
+        """
 
         content += get_warning_box(
             "<strong>Important:</strong> This link will expire in <strong>24 hours</strong> for security reasons."
         )
 
-        content += '''
+        content += """
         <p style="margin: 25px 0 15px 0; font-size: 14px; line-height: 1.6; color: #718096; text-align: center;">
             If the button doesn't work, copy and paste this link into your browser:
         </p>
-        '''
+        """
         content += get_link_box(reset_url)
 
         content += get_account_box("Your account email", user.email)
@@ -134,8 +141,8 @@ def send_password_reset_email(user, reset_url):
             button_text="Reset My Password",
             button_url=reset_url,
             header_color="#26af59",
-            icon=ICONS['lock'],
-            footer_text="Didn't request this? You can safely ignore this email."
+            icon=ICONS["lock"],
+            footer_text="Didn't request this? You can safely ignore this email.",
         )
 
         text_message = f"""

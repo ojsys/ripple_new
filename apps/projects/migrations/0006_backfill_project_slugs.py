@@ -5,7 +5,7 @@ from django.utils.text import slugify
 
 
 def backfill_slugs(apps, schema_editor):
-    Project = apps.get_model('projects', 'Project')
+    Project = apps.get_model("projects", "Project")
     for project in Project.objects.filter(slug__isnull=True):
         base_slug = slugify(project.title) or f"project-{project.id}"
         slug = base_slug
@@ -14,13 +14,13 @@ def backfill_slugs(apps, schema_editor):
             slug = f"{base_slug}-{counter}"
             counter += 1
         project.slug = slug
-        project.save(update_fields=['slug'])
+        project.save(update_fields=["slug"])
 
 
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('projects', '0005_project_company_name_project_equity_offered_and_more'),
+        ("projects", "0005_project_company_name_project_equity_offered_and_more"),
     ]
 
     operations = [

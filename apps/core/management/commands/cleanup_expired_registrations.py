@@ -1,16 +1,15 @@
 """
 Management command to clean up expired pending registrations.
 """
+
 from django.core.management.base import BaseCommand
 from django.utils import timezone
 
-# Note: This import will change after full restructuring
-# from apps.accounts.models import PendingRegistration
-from projects.models import PendingRegistration
+from apps.accounts.models import PendingRegistration
 
 
 class Command(BaseCommand):
-    help = 'Clean up expired pending registrations'
+    help = "Clean up expired pending registrations"
 
     def handle(self, *args, **options):
         # Find expired registrations
@@ -24,10 +23,10 @@ class Command(BaseCommand):
             expired_registrations.delete()
             self.stdout.write(
                 self.style.SUCCESS(
-                    f'Successfully deleted {count} expired pending registrations'
+                    f"Successfully deleted {count} expired pending registrations"
                 )
             )
         else:
             self.stdout.write(
-                self.style.SUCCESS('No expired pending registrations found')
+                self.style.SUCCESS("No expired pending registrations found")
             )
