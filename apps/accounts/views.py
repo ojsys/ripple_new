@@ -35,6 +35,10 @@ from apps.accounts.forms import (
     FounderProfileForm, InvestorProfileForm, PartnerProfileForm
 )
 from apps.srt.models import PartnerCapitalAccount
+from .services import (
+    PaystackError, create_free_account, start_pending_registration,
+    initialize_registration_payment as paystack_initialize_registration,
+)
 
 
 
@@ -86,43 +90,9 @@ def signup(request):
                     clear_registration_session(request)
                     return create_user_directly(request, cleaned_data)
 
-                # For Founders and Investors, create pending registration and go to payment
-                # Check if email already has a pending registration
-                existing_pending = PendingRegistration.objects.filter(email=cleaned_data['email']).first()
-                if existing_pending:
-                    if existing_pending.is_expired():
-                        existing_pending.delete()
-                    else:
-                        request.session['pending_registration_id'] = existing_pending.id
-                        clear_registration_session(request)
-                        return redirect('accounts:registration_payment')
-
-                # Generate unique reference
-                reference = f"reg_{uuid.uuid4().hex[:12]}"
-
-                # Create pending registration
-                pending_registration = PendingRegistration.objects.create(
-                    first_name=cleaned_data['first_name'],
-                    last_name=cleaned_data['last_name'],
-                    email=cleaned_data['email'],
-                    phone_number=cleaned_data['phone_number'],
-                    user_type=user_type,
-                    password_hash=make_password(cleaned_data['password']),
-                    paystack_reference=reference,
-                    amount_usd=0,
-                    amount_ngn=0,
-                    expires_at=timezone.now() + timedelta(hours=24),
-                )
-
-                # Set amounts based on user type
-                pending_registration.amount_usd = pending_registration.get_registration_fee()
-                pending_registration.amount_ngn = pending_registration.get_registration_fee_ngn()
-                pending_registration.save()
-
-                # Store pending registration ID in session
+                # For Founders and Investors, create (or reuse) a pending registration and go to payment
+                pending_registration = start_pending_registration(cleaned_data)
                 request.session['pending_registration_id'] = pending_registration.id
-
-                # Clear registration session data
                 clear_registration_session(request)
 
                 # Redirect to payment page
@@ -161,52 +131,13 @@ def create_user_directly(request, cleaned_data):
     logger.info(f"create_user_directly called for {user_type}: {cleaned_data.get('email')}")
 
     try:
-        # Create the user
-        user = CustomUser.objects.create(
-            username=cleaned_data['email'],
-            email=cleaned_data['email'],
-            first_name=cleaned_data['first_name'],
-            last_name=cleaned_data['last_name'],
-            phone_number=cleaned_data['phone_number'],
-            user_type=user_type,
-            is_active=True,
-            registration_fee_paid=True,  # No fee required for partners and donors
-        )
-        user.set_password(cleaned_data['password'])
-        user.save()
-
-        # Create profile based on user type
+        user = create_free_account(cleaned_data)
+        login(request, user)
         if user_type == 'partner':
-            # Create partner profile
-            partner_profile = PartnerProfile.objects.create(
-                user=user,
-                partner_id=f"SRT-{uuid.uuid4().hex[:8].upper()}",
-                accreditation_status='pending',
-            )
-
-            # Create capital account
-            PartnerCapitalAccount.objects.create(
-                partner=user,
-                token_balance=0
-            )
-
-            # Log the user in
-            login(request, user)
-            logger.info(f"SRT Partner account created and logged in: {user.email}")
-
             messages.success(request, f"Welcome to StartUpRipple, {user.first_name}! Your SRT Partner account has been created.")
             return redirect('srt:dashboard')
-
-        elif user_type == 'donor':
-            # Create donor profile
-            DonorProfile.objects.create(user=user)
-
-            # Log the user in
-            login(request, user)
-            logger.info(f"Donor account created and logged in: {user.email}")
-
-            messages.success(request, f"Welcome to StartUpRipple, {user.first_name}! Your account has been created. Start exploring projects to support!")
-            return redirect('projects:project_list')
+        messages.success(request, f"Welcome to StartUpRipple, {user.first_name}! Your account has been created. Start exploring projects to support!")
+        return redirect('projects:project_list')
 
     except Exception as e:
         logger.error(f"Error creating {user_type} account: {str(e)}", exc_info=True)
@@ -695,62 +626,26 @@ def initialize_registration_payment(request):
                 messages.error(request, "Registration payment already initiated.")
                 return redirect('accounts:registration_payment')
 
-            # Generate a new unique reference to avoid duplicates
-            new_reference = f"reg_{uuid.uuid4().hex[:12]}"
-            pending_registration.paystack_reference = new_reference
-            pending_registration.save()
-
-            # Initialize payment with Paystack
-            url = "https://api.paystack.co/transaction/initialize"
-            headers = {
-                'Authorization': f'Bearer {settings.PAYSTACK_SECRET_KEY}',
-                'Content-Type': 'application/json',
-            }
-
-            data = {
-                'email': pending_registration.email,
-                'amount': int(pending_registration.amount_ngn * 100),
-                'reference': pending_registration.paystack_reference,
-                'callback_url': request.build_absolute_uri(reverse('accounts:registration_payment_callback')),
-                'metadata': {
-                    'pending_registration_id': pending_registration.id,
-                    'payment_type': 'registration_fee',
-                    'user_type': pending_registration.user_type,
-                }
-            }
-
-            response = requests.post(url, headers=headers, json=data)
-
             from django.http import JsonResponse as _JR
             is_ajax = request.headers.get('X-Requested-With') == 'XMLHttpRequest'
-            if response.status_code == 200:
-                response_data = response.json()
-                if response_data['status']:
-                    if is_ajax:
-                        return _JR({
-                            'authorization_url': response_data['data']['authorization_url'],
-                            'access_code': response_data['data']['access_code'],
-                            'reference': pending_registration.paystack_reference,
-                        })
-                    return redirect(response_data['data']['authorization_url'])
-                else:
-                    import logging
-                    logger = logging.getLogger(__name__)
-                    logger.error(f"Paystack error: {response_data.get('message', 'Unknown error')}")
-                    err = response_data.get('message', 'Unknown error')
-                    if is_ajax:
-                        return _JR({'error': f'Payment failed: {err}'}, status=400)
-                    messages.error(request, f"Payment failed: {err}")
-                    return redirect('accounts:registration_payment')
-            else:
-                import logging
-                logger = logging.getLogger(__name__)
-                logger.error(f"Paystack HTTP error {response.status_code}: {response.text}")
-                err = f"Payment service error. Status: {response.status_code}"
+            try:
+                data = paystack_initialize_registration(
+                    pending_registration,
+                    request.build_absolute_uri(reverse('accounts:registration_payment_callback')),
+                )
+            except PaystackError as err:
                 if is_ajax:
-                    return _JR({'error': err}, status=400)
-                messages.error(request, err)
-            return redirect('accounts:registration_payment')
+                    return _JR({'error': str(err)}, status=400)
+                messages.error(request, str(err))
+                return redirect('accounts:registration_payment')
+
+            if is_ajax:
+                return _JR({
+                    'authorization_url': data['authorization_url'],
+                    'access_code': data['access_code'],
+                    'reference': pending_registration.paystack_reference,
+                })
+            return redirect(data['authorization_url'])
 
         except PendingRegistration.DoesNotExist:
             messages.error(request, "Invalid registration session.")

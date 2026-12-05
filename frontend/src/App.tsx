@@ -5,6 +5,14 @@ import ProjectList from '@/pages/ProjectList'
 import ProjectDetail from '@/pages/ProjectDetail'
 import About from '@/pages/About'
 import NotFound from '@/pages/NotFound'
+import { AuthLayout } from '@/components/layout/AuthLayout'
+import Login from '@/pages/auth/Login'
+import Signup from '@/pages/auth/Signup'
+import {
+  PasswordResetComplete, PasswordResetConfirm, PasswordResetDone, PasswordResetRequest,
+} from '@/pages/auth/PasswordReset'
+import RegistrationPayment from '@/pages/auth/RegistrationPayment'
+import CompleteProfile from '@/pages/auth/CompleteProfile'
 
 // Keep in sync with spa_urlpatterns in ripple/urls.py and SPA_PATTERNS in components/ui/SmartLink.tsx.
 const router = createBrowserRouter([
@@ -18,6 +26,20 @@ const router = createBrowserRouter([
       { path: '/about', element: <About /> },
       { path: '/cms/about', element: <About /> },
       { path: '*', element: <NotFound /> },
+    ],
+  },
+  {
+    path: '/accounts',
+    element: <AuthLayout />,
+    children: [
+      { path: 'login', element: <Login /> },
+      { path: 'signup', element: <Signup /> },
+      { path: 'password_reset', element: <PasswordResetRequest /> },
+      { path: 'password_reset/done', element: <PasswordResetDone /> },
+      { path: 'reset/:uidb64/:token', element: <PasswordResetConfirm /> },
+      { path: 'reset/done', element: <PasswordResetComplete /> },
+      { path: 'registration-payment', element: <RegistrationPayment /> },
+      { path: 'complete-profile', element: <CompleteProfile /> },
     ],
   },
 ])

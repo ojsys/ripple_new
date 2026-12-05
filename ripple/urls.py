@@ -17,6 +17,15 @@ spa_urlpatterns = [
     re_path(r'^projects/(?P<slug>(?!create/)(?!\d+/)[-\w]+)/$', spa_view, name='project_detail'),
     path('about/', spa_view, name='about_page'),
     path('cms/about/', spa_view, name='cms_about_page'),
+    # Auth & onboarding
+    path('accounts/login/', spa_view, name='login'),
+    path('accounts/signup/', spa_view, name='signup'),
+    path('accounts/password_reset/', spa_view, name='password_reset'),
+    path('accounts/password_reset/done/', spa_view, name='password_reset_done'),
+    path('accounts/reset/<uidb64>/<token>/', spa_view, name='password_reset_confirm'),
+    path('accounts/reset/done/', spa_view, name='password_reset_complete'),
+    path('accounts/complete-profile/', spa_view, name='complete_profile'),
+    path('accounts/registration-payment/', spa_view, name='registration_payment'),
 ]
 
 urlpatterns = [

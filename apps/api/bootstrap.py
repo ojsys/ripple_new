@@ -1,4 +1,5 @@
 """Initial state embedded into the SPA shell (and served at /api/v1/session/)."""
+from django.contrib.messages import get_messages
 from django.middleware.csrf import get_token
 from django.urls import reverse
 from django.utils import timezone
@@ -106,8 +107,15 @@ def session_payload(request):
     from apps.accounts.impersonation import get_impersonator
 
     impersonator = get_impersonator(request) if hasattr(request, 'session') else None
+    # Django flash messages (e.g. set by Paystack callbacks before redirecting into the SPA).
+    flash = [
+        {'level': m.level_tag or 'info', 'message': str(m)}
+        for m in get_messages(request)
+    ] if hasattr(request, '_messages') else []
+
     return {
         'csrfToken': get_token(request),
+        'messages': flash,
         'user': user_payload(request),
         'impersonator': (
             {'name': impersonator.get_full_name() or impersonator.username,
@@ -119,6 +127,8 @@ def session_payload(request):
             'login': reverse('accounts:login'),
             'signup': reverse('accounts:signup'),
             'logout': reverse('accounts:logout'),
+            'password_reset': reverse('accounts:password_reset'),
+            'dashboard': reverse('accounts:dashboard'),
             'create_project': reverse('projects:create_project'),
             'contact': reverse('cms:contact_page'),
             'incubator': reverse('incubator:incubator_page'),

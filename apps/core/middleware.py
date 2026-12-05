@@ -26,7 +26,7 @@ class ProfileCompletionMiddleware:
             if (not request.user.profile_completed and
                 not any(request.path.startswith(path) for path in exempt_paths)):
                 if request.path.startswith('/api/'):
-                    if request.path.startswith('/api/v1/session/'):
+                    if request.path.startswith(('/api/v1/session/', '/api/v1/auth/')):
                         return self.get_response(request)
                     return JsonResponse(
                         {'detail': 'Please complete your profile.', 'code': 'profile_incomplete'},

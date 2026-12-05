@@ -19,6 +19,7 @@ export type SessionUser = {
 
 export type Session = {
   csrfToken: string
+  messages: { level: string; message: string }[]
   user: SessionUser | null
   impersonator: { name: string; stop_url: string } | null
   site: {
@@ -30,7 +31,7 @@ export type Session = {
     announcements: { id: number; message: string; style: 'info' | 'alert' | 'success' }[]
   }
   urls: Record<
-    | 'login' | 'signup' | 'logout' | 'create_project' | 'contact' | 'incubator'
+    | 'login' | 'signup' | 'logout' | 'password_reset' | 'dashboard' | 'create_project' | 'contact' | 'incubator'
     | 'incubator_apply' | 'sponsorship' | 'srt_ventures' | 'become_partner'
     | 'terms' | 'privacy' | 'cookies' | 'investor_terms' | 'newsletter',
     string

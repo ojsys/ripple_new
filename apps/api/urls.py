@@ -1,6 +1,6 @@
 from django.urls import path
 
-from . import views
+from . import auth_views, views
 
 app_name = 'api'
 
@@ -11,4 +11,13 @@ urlpatterns = [
     path('projects/<slug:slug>/', views.project_detail, name='project_detail'),
     path('about/', views.about, name='about'),
     path('newsletter/', views.newsletter_subscribe, name='newsletter'),
+
+    path('auth/login/', auth_views.login_view, name='login'),
+    path('auth/signup/', auth_views.signup_view, name='signup'),
+    path('auth/signup/options/', auth_views.signup_options, name='signup_options'),
+    path('auth/registration-payment/', auth_views.registration_payment, name='registration_payment'),
+    path('auth/registration-payment/initialize/', auth_views.registration_payment_initialize, name='registration_payment_initialize'),
+    path('auth/password-reset/', auth_views.password_reset, name='password_reset'),
+    path('auth/password-reset/<uidb64>/<token>/', auth_views.password_reset_confirm, name='password_reset_confirm'),
+    path('auth/complete-profile/', auth_views.complete_profile, name='complete_profile'),
 ]

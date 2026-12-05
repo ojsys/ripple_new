@@ -173,8 +173,8 @@ export function Navbar({ overHero }: { overHero: boolean }) {
             <AccountMenu transparent={transparent} />
           ) : (
             <div className="hidden items-center gap-2 sm:flex">
-              <a href={urls.login} className={cn('rounded-full px-4 py-2 text-sm font-semibold transition',
-                transparent ? 'text-white hover:bg-white/10' : 'text-ink-800 hover:bg-ink-50')}>Log in</a>
+              <SmartLink href={urls.login} className={cn('rounded-full px-4 py-2 text-sm font-semibold transition',
+                transparent ? 'text-white hover:bg-white/10' : 'text-ink-800 hover:bg-ink-50')}>Log in</SmartLink>
               <ButtonLink href={urls.signup} size="sm" variant={transparent ? 'white' : 'primary'}>Get started</ButtonLink>
             </div>
           )}

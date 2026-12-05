@@ -4,6 +4,7 @@ from django.core.mail import EmailMultiAlternatives
 from django.conf import settings
 from apps.accounts.models import CustomUser
 from django.contrib.auth.tokens import default_token_generator
+from apps.accounts.tokens import email_verification_token
 from django.utils.http import urlsafe_base64_encode
 from django.utils.encoding import force_bytes
 from django.urls import reverse
@@ -18,7 +19,7 @@ def send_welcome_email_with_verification(sender, instance, created, **kwargs):
     try:
         if created:  # Only send when a new user is created
             # Generate verification token
-            token = default_token_generator.make_token(instance)
+            token = email_verification_token.make_token(instance)  # must match verify_email
             uid = urlsafe_base64_encode(force_bytes(instance.pk))
 
             # Create verification URL

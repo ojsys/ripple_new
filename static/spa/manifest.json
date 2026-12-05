@@ -40,12 +40,12 @@
     "src": "src/assets/stock/team.jpg"
   },
   "src/main.tsx": {
-    "file": "assets/main-D0Wg70VJ.js",
+    "file": "assets/main-DKfVQMgZ.js",
     "name": "main",
     "src": "src/main.tsx",
     "isEntry": true,
     "css": [
-      "assets/main-BppKoGAg.css"
+      "assets/main-DW5tx-QL.css"
     ],
     "assets": [
       "assets/hero-founders-Cu90hQ5j.jpg",

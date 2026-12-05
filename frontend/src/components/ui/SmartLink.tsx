@@ -9,6 +9,8 @@ const SPA_PATTERNS = [
   /^\/projects\/(?!create\/)(?!\d+\/)[-\w]+\/$/,
   /^\/about\/$/,
   /^\/cms\/about\/$/,
+  /^\/accounts\/(login|signup|password_reset|password_reset\/done|reset\/done|complete-profile|registration-payment)\/$/,
+  /^\/accounts\/reset\/[^/]+\/[^/]+\/$/,
 ]
 
 export function isSpaPath(href: string) {

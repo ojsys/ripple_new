@@ -11,6 +11,20 @@ DEFAULT_DESCRIPTION = (
 )
 
 
+SIMPLE_TITLES = {
+    'about_page': 'About us',
+    'cms_about_page': 'About us',
+    'login': 'Log in',
+    'signup': 'Create your account',
+    'password_reset': 'Reset your password',
+    'password_reset_done': 'Check your email',
+    'password_reset_confirm': 'Choose a new password',
+    'password_reset_complete': 'Password updated',
+    'complete_profile': 'Complete your profile',
+    'registration_payment': 'Registration fee',
+}
+
+
 def _meta_for(request, url_name, kwargs):
     """Server-rendered <title>/OG tags so shared links and crawlers see real content."""
     meta = {'title': 'StartUpRipple: Fund the future of African innovation', 'description': DEFAULT_DESCRIPTION, 'image': None}
@@ -26,8 +40,8 @@ def _meta_for(request, url_name, kwargs):
         meta['title'] = 'Discover projects · StartUpRipple'
     elif url_name == 'venture_list':
         meta['title'] = 'Invest in ventures · StartUpRipple'
-    elif url_name == 'about_page':
-        meta['title'] = 'About us · StartUpRipple'
+    elif url_name in SIMPLE_TITLES:
+        meta['title'] = f'{SIMPLE_TITLES[url_name]} · StartUpRipple'
     return meta
 
 

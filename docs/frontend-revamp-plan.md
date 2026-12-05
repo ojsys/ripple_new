@@ -81,4 +81,10 @@ Always open the site through Django (`localhost:8000`), never through `:5173`, s
 ## Status
 - [x] Phase 0: Foundation
 - [x] Phase 1: Home, Projects, Ventures, Project/Venture detail, About (Contact, Incubator, Sponsorship and legal pages move in Phase 6)
-- [ ] Phase 2: Auth & onboarding
+- [x] Phase 2: Login, signup (both steps), password reset (all four pages), complete profile, registration fee payment
+  - Shared logic moved to `apps/accounts/services.py`, used by both the legacy views and the API
+  - Django flash messages show as toasts in the SPA
+  - Anonymous write endpoints enforce CSRF (`apps/api/utils.enforce_csrf`)
+  - Fixed: welcome-email verification links were always rejected (token generator mismatch)
+  - Fixed: a failed registration payment no longer blocks retrying until the registration expires
+- [ ] Phase 3: Backer flows

@@ -5,6 +5,7 @@ import { session } from '@/lib/session'
 import { cn } from '@/lib/format'
 import { Navbar } from './Navbar'
 import { Footer } from './Footer'
+import { Toaster } from '@/components/ui/toast'
 
 /** Routes whose first section is a full-bleed dark hero (navbar starts transparent over it). */
 const HERO_ROUTES = [/^\/$/]
@@ -69,6 +70,7 @@ export function AppShell() {
 
   return (
     <div className="flex min-h-screen flex-col">
+      <Toaster />
       <ImpersonationBanner />
       <Announcements />
       <Navbar overHero={overHero} />
