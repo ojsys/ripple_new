@@ -43,6 +43,22 @@ SIMPLE_TITLES = {
     'withdraw_tokens': 'Cash out tokens',
     'my_withdrawals': 'Token withdrawals',
     'withdrawal_detail': 'Token withdrawal',
+    'contact_page': 'Contact us',
+    'team': 'Our team',
+    'testimonials': 'Success stories',
+    'incubator_page': 'LaunchPadi Accelerator',
+    'incubator_apply': 'Apply to LaunchPadi',
+    'incubator_thank_you': 'Application received',
+    'sponsorship_page': 'Sponsor a cohort',
+    'sponsorship_thank_you': 'Thank you',
+    'lms_home': 'LaunchPadi course',
+    'lms_dashboard': 'My LaunchPadi course',
+}
+
+
+LEGAL_URLS = {
+    'legal_page': None, 'terms_of_service': 'terms_of_service', 'investor_terms': 'investor_terms',
+    'privacy_policy': 'privacy_policy', 'cookie_policy': 'cookie_policy',
 }
 
 
@@ -76,6 +92,16 @@ def _meta_for(request, url_name, kwargs):
         meta['title'] = 'Discover projects · StartUpRipple'
     elif url_name == 'venture_list':
         meta['title'] = 'Invest in ventures · StartUpRipple'
+    elif url_name in LEGAL_URLS:
+        from apps.cms.models import LegalPage
+        page = LegalPage.get_page(LEGAL_URLS[url_name] or kwargs.get('page_type'))
+        if page:
+            meta['title'] = f'{page.title} · StartUpRipple'
+    elif url_name in ('lms_module', 'lms_lesson'):
+        from apps.lms.models import LMSLesson, LMSModule
+        obj = (LMSModule if url_name == 'lms_module' else LMSLesson).objects.filter(pk=kwargs.get('pk')).only('title').first()
+        if obj:
+            meta['title'] = f'{obj.title} · LaunchPadi'
     elif url_name in SIMPLE_TITLES:
         meta['title'] = f'{SIMPLE_TITLES[url_name]} · StartUpRipple'
     return meta
@@ -124,19 +150,50 @@ def spa_partner_only(request, **kwargs):
     return _partner_gate(request) or spa_view(request, **kwargs)
 
 
-def spa_get(legacy_view, partner=False):
+def _lms_gate(request):
+    from apps.lms.services import can_access
+    if not can_access(request.user):
+        messages.warning(request, "Your account doesn't have access to the LaunchPadi program yet. "
+                                  "If you've applied and been approved, contact us at info@startupripple.com.")
+        return redirect('lms:lms_home')
+    return None
+
+
+@login_required
+def spa_lms_only(request, **kwargs):
+    """LaunchPadi student pages: same gate as the legacy LMS views."""
+    return _lms_gate(request) or spa_view(request, **kwargs)
+
+
+GATES = {'partner': _partner_gate, 'lms': _lms_gate}
+
+
+def spa_get(legacy_view, gate=None):
     """
     Serve the SPA for GET and hand any other method to the legacy view, so a form
-    posted from an old cached page still works.
+    posted from an old cached page still works. `gate` ('partner' or 'lms') also
+    requires login plus that role, like the legacy view did.
     """
     def view(request, **kwargs):
         if request.method != 'GET':
             return legacy_view(request, **kwargs)
-        if partner:
+        if gate:
             if not request.user.is_authenticated:
                 return login_required(spa_view)(request, **kwargs)
-            gate = _partner_gate(request)
-            if gate:
-                return gate
+            blocked = GATES[gate](request)
+            if blocked:
+                return blocked
         return spa_view(request, **kwargs)
+    return view
+
+
+def spa_legal(page_type=None):
+    """Legal pages: the SPA when the document is in the CMS, else the legacy placeholder template."""
+    def view(request, **kwargs):
+        from apps.cms import views as cms_views
+        from apps.cms.models import LegalPage
+        kind = page_type or kwargs.get('page_type')
+        if LegalPage.get_page(kind):
+            return spa_view(request, **kwargs)
+        return cms_views.legal_page(request, kind)
     return view

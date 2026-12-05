@@ -5,6 +5,7 @@ from django.core.exceptions import ValidationError
 from django.db.models import Q
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
+from apps.core.sanitize import clean_html
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
@@ -92,7 +93,7 @@ def home(request):
             'show': hp.show_srt_section,
             'title': hp.srt_title,
             'subtitle': hp.srt_subtitle,
-            'description': hp.srt_description,
+            'description': clean_html(hp.srt_description),
             'image': media_url(request, hp.srt_image),
             'cta': {'text': hp.srt_cta_text, 'href': hp.srt_cta_url},
         },
@@ -100,7 +101,7 @@ def home(request):
             'show': hp.show_incubator_section,
             'title': hp.incubator_title,
             'subtitle': hp.incubator_subtitle,
-            'description': hp.incubator_description,
+            'description': clean_html(hp.incubator_description),
             'image': media_url(request, hp.incubator_image),
             'youtube_url': hp.incubator_youtube_url,
             'stats': incubator_stats,
@@ -232,7 +233,7 @@ def about(request):
     return Response({
         'page': {
             'title': page.title,
-            'content': page.content,
+            'content': clean_html(page.content),
             'mission': page.mission,
             'vision': page.vision,
             'image': media_url(request, page.about_image),
@@ -240,7 +241,7 @@ def about(request):
         } if page else None,
         'team': [
             {
-                'id': m.id, 'name': m.name, 'position': m.position, 'bio': m.bio,
+                'id': m.id, 'name': m.name, 'position': m.position, 'bio': clean_html(m.bio),
                 'image': media_url(request, m.image), 'linkedin_url': m.linkedin_url or None,
             }
             for m in team

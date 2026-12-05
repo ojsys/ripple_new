@@ -21,6 +21,7 @@ import Checkout from '@/pages/backer/Checkout'
 import MyDonations from '@/pages/backer/MyDonations'
 import MyInvestments from '@/pages/backer/MyInvestments'
 import { RequirePartner } from '@/pages/srt/RequirePartner'
+import ThankYou from '@/pages/programs/ThankYou'
 
 // Keep in sync with spa_urlpatterns in ripple/urls.py and SPA_PATTERNS in components/ui/SmartLink.tsx.
 const router = createBrowserRouter([
@@ -49,6 +50,9 @@ const router = createBrowserRouter([
           { path: '/funding/withdrawals', lazy: page(() => import('@/pages/founder/Withdrawals')) },
           { path: '/funding/withdraw/:projectId', lazy: page(() => import('@/pages/founder/WithdrawalRequest')) },
           { path: '/funding/withdrawals/:reference', lazy: page(() => import('@/pages/founder/WithdrawalDetail')) },
+          { path: '/lms/dashboard', lazy: page(() => import('@/pages/lms/LmsDashboard')) },
+          { path: '/lms/module/:pk', lazy: page(() => import('@/pages/lms/LmsModule')) },
+          { path: '/lms/lesson/:pk', lazy: page(() => import('@/pages/lms/LmsLesson')) },
           {
             element: <RequirePartner />,
             children: [
@@ -70,6 +74,19 @@ const router = createBrowserRouter([
         ],
       },
       { path: '/srt/become-partner', lazy: page(() => import('@/pages/srt/BecomePartner')) },
+      { path: '/cms/contact', lazy: page(() => import('@/pages/content/Contact')) },
+      { path: '/cms/team', lazy: page(() => import('@/pages/content/Team')) },
+      { path: '/cms/testimonials', lazy: page(() => import('@/pages/content/TestimonialsPage')) },
+      { path: '/cms/legal/:pageType', lazy: page(() => import('@/pages/content/Legal')) },
+      ...['terms-of-service', 'investor-terms', 'privacy-policy', 'cookie-policy'].map((p) => (
+        { path: `/cms/${p}`, lazy: page(() => import('@/pages/content/Legal')) }
+      )),
+      { path: '/incubator', lazy: page(() => import('@/pages/programs/Incubator')) },
+      { path: '/incubator/apply', lazy: page(() => import('@/pages/programs/IncubatorApply')) },
+      { path: '/incubator/thank-you', element: <ThankYou kind="incubator" /> },
+      { path: '/sponsorship', lazy: page(() => import('@/pages/programs/Sponsorship')) },
+      { path: '/sponsorship/thank-you', element: <ThankYou kind="sponsorship" /> },
+      { path: '/lms', lazy: page(() => import('@/pages/lms/LmsHome')) },
       { path: '*', element: <NotFound /> },
     ],
   },

@@ -1,6 +1,6 @@
 from django.urls import path
 
-from . import auth_views, backer_views, founder_views, srt_views, views
+from . import auth_views, backer_views, content_views, founder_views, lms_views, srt_views, views
 
 app_name = 'api'
 
@@ -28,6 +28,20 @@ urlpatterns = [
     path('founder/withdrawals/new/<int:project_id>/', founder_views.new_withdrawal, name='founder_new_withdrawal'),
     path('founder/withdrawals/<str:reference>/', founder_views.withdrawal_detail, name='founder_withdrawal_detail'),
     path('founder/withdrawals/<str:reference>/cancel/', founder_views.cancel_withdrawal, name='founder_cancel_withdrawal'),
+    path('content/contact/', content_views.contact, name='content_contact'),
+    path('content/team/', content_views.team, name='content_team'),
+    path('content/testimonials/', content_views.testimonials, name='content_testimonials'),
+    path('content/legal/<str:page_type>/', content_views.legal, name='content_legal'),
+    path('programs/incubator/', content_views.incubator, name='programs_incubator'),
+    path('programs/incubator/apply/', content_views.incubator_apply, name='programs_incubator_apply'),
+    path('programs/sponsorship/', content_views.sponsorship, name='programs_sponsorship'),
+    path('lms/', lms_views.home, name='lms_home'),
+    path('lms/enroll/', lms_views.enroll, name='lms_enroll'),
+    path('lms/dashboard/', lms_views.dashboard, name='lms_dashboard'),
+    path('lms/modules/<int:pk>/', lms_views.module_detail, name='lms_module'),
+    path('lms/lessons/<int:pk>/', lms_views.lesson_detail, name='lms_lesson'),
+    path('lms/lessons/<int:pk>/complete/', lms_views.complete_lesson, name='lms_complete_lesson'),
+    path('lms/deliverables/<int:pk>/', lms_views.submit_deliverable, name='lms_submit_deliverable'),
     path('srt/join/', srt_views.join, name='srt_join'),
     path('srt/overview/', srt_views.overview, name='srt_overview'),
     path('srt/profile/', srt_views.profile, name='srt_profile'),

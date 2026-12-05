@@ -98,3 +98,15 @@ class IncubatorApplicationForm(forms.ModelForm):
             'funding_needed': 'Funding You\'re Seeking',
             'pitch_deck': 'Pitch Deck (Optional)',
         }
+
+    PITCH_DECK_EXTENSIONS = ('.pdf', '.ppt', '.pptx')
+    MAX_PITCH_DECK_BYTES = 10 * 1024 * 1024
+
+    def clean_pitch_deck(self):
+        deck = self.cleaned_data.get('pitch_deck')
+        if deck and hasattr(deck, 'size'):
+            if not deck.name.lower().endswith(self.PITCH_DECK_EXTENSIONS):
+                raise forms.ValidationError('Upload your pitch deck as a PDF or PowerPoint file.')
+            if deck.size > self.MAX_PITCH_DECK_BYTES:
+                raise forms.ValidationError('Pitch decks must be 10 MB or smaller.')
+        return deck

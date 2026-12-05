@@ -4,15 +4,11 @@ from django.contrib import messages
 from django.urls import reverse
 from .models import LMSCourse, LMSModule, LMSLesson, LMSEnrollment, LMSLessonProgress, LMSDeliverableSubmission
 from apps.incubator.models import IncubatorApplication
+from . import services as lms_services
 
 
 def _can_access_lms(user):
-    if not user.is_authenticated or user.user_type != 'founder':
-        return False
-    # Provisioned students have an LMSEnrollment; fall back to checking an application exists
-    if LMSEnrollment.objects.filter(user=user, is_active=True).exists():
-        return True
-    return IncubatorApplication.objects.filter(applicant_email=user.email).exists()
+    return lms_services.can_access(user)
 
 
 def _lms_access_denied(request):
@@ -151,11 +147,9 @@ def lesson_detail(request, pk):
         return redirect('lms:lms_dashboard')
 
     if request.method == 'POST':
-        LMSLessonProgress.objects.get_or_create(enrollment=enrollment, lesson=lesson)
-        lessons = list(module.lessons.filter(is_published=True).order_by('order'))
-        idx = next((i for i, l in enumerate(lessons) if l.pk == lesson.pk), None)
-        if idx is not None and idx + 1 < len(lessons):
-            return redirect('lms:lesson_detail', pk=lessons[idx + 1].pk)
+        next_lesson = lms_services.complete_lesson(enrollment, lesson)
+        if next_lesson:
+            return redirect('lms:lesson_detail', pk=next_lesson.pk)
         return redirect('lms:module_detail', pk=module.pk)
 
     completed_ids = enrollment.completed_lesson_ids()
@@ -180,22 +174,14 @@ def submit_deliverable(request, pk):
         return redirect('lms:lms_dashboard')
     from .models import LMSDeliverable
     deliverable = get_object_or_404(LMSDeliverable, pk=pk)
-    course = deliverable.module.course
-    enrollment, _ = LMSEnrollment.objects.get_or_create(user=request.user, course=course)
-    submission, created = LMSDeliverableSubmission.objects.get_or_create(
-        enrollment=enrollment, deliverable=deliverable,
-        defaults={
-            'submission_text': request.POST.get('submission_text', ''),
-            'file_upload': request.FILES.get('file_upload'),
-        }
-    )
-    if not created:
-        submission.submission_text = request.POST.get('submission_text', '')
-        if request.FILES.get('file_upload'):
-            submission.file_upload = request.FILES.get('file_upload')
-        submission.status = 'submitted'
-        submission.save()
-        messages.success(request, "Deliverable updated successfully.")
+    try:
+        _, created = lms_services.submit_deliverable(
+            user=request.user, deliverable=deliverable,
+            text=request.POST.get('submission_text', ''), upload=request.FILES.get('file_upload'),
+        )
+    except lms_services.LMSError as e:
+        messages.error(request, str(e))
     else:
-        messages.success(request, "Deliverable submitted! Your mentor will review it shortly.")
+        messages.success(request, "Deliverable submitted! Your mentor will review it shortly." if created
+                         else "Deliverable updated successfully.")
     return redirect('lms:module_detail', pk=deliverable.module.pk)

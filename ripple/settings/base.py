@@ -143,6 +143,8 @@ REST_FRAMEWORK = {
         'rest_framework.renderers.JSONRenderer',
     ],
     'COERCE_DECIMAL_TO_STRING': False,
+    # Anonymous public forms (contact, LaunchPadi application, sponsorship enquiry).
+    'DEFAULT_THROTTLE_RATES': {'public_form': '20/hour'},
 }
 
 # React frontend: set VITE_DEV_SERVER=http://localhost:5173 in .env to use Vite HMR,
