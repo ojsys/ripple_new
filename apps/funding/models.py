@@ -269,12 +269,13 @@ class FounderWithdrawalRequest(models.Model):
     @classmethod
     def get_available_amount(cls, project):
         """
-        USD the founder can still request: gross raised (direct + SRT) minus what
-        earlier requests have consumed. The 4% fee is taken out of each new
+        USD the founder can still request: gross raised from approved investments
+        (direct + SRT) minus what earlier requests have consumed. Investments still
+        awaiting the founder's approval don't count until approved. The 4% fee is taken out of each new
         request at payout time, not out of this balance.
         """
         from apps.funding.fees import summarise_project_fees
-        gross_usd = summarise_project_fees(project)['gross_total_usd']
+        gross_usd = summarise_project_fees(project, approved_only=True)['gross_total_usd']
         used = sum(
             (w.gross_debit_usd for w in cls.objects.filter(project=project, status__in=cls.BALANCE_STATUSES)),
             Decimal('0'),

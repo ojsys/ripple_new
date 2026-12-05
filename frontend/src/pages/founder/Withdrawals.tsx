@@ -9,7 +9,7 @@ import { ngn, WithdrawalStatus, type WithdrawalRow } from './withdrawalParts'
 
 type Data = {
   stats: { withdrawn_usd: number; in_progress: number; completed: number }
-  ventures: { id: number; title: string; slug: string; raised_usd: number; available_usd: number }[]
+  ventures: { id: number; title: string; slug: string; raised_usd: number; available_usd: number; awaiting_approval_usd: number }[]
   status_choices: { value: string; label: string }[]
   results: WithdrawalRow[]
 }
@@ -48,7 +48,8 @@ export default function Withdrawals() {
                   <p className="truncate font-bold text-ink-950">{v.title}</p>
                   <p className="mt-3 text-xs text-ink-500">Available</p>
                   <p className="font-display text-2xl font-bold text-ink-950">{formatUSD(v.available_usd)}</p>
-                  <p className="text-xs text-ink-500">of {formatUSD(v.raised_usd)} raised</p>
+                  <p className="text-xs text-ink-500">of {formatUSD(v.raised_usd)} raised from approved investments</p>
+                  {Number(v.awaiting_approval_usd) > 0 && <p className="mt-1 text-xs text-amber-700">+{formatUSD(v.awaiting_approval_usd)} awaiting your approval</p>}
                   <span className={cn('mt-4 inline-flex items-center gap-1 text-sm font-semibold', can ? 'text-indigo-700' : 'text-ink-400')}>
                     {can ? <>Request withdrawal <ArrowRight className="size-4" /></> : 'Nothing to withdraw yet'}
                   </span>

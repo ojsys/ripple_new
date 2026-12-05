@@ -33,7 +33,7 @@ def founder_withdrawal_request(request, project_id):
         status='approved',
     )
 
-    fee_summary = summarise_project_fees(project)
+    fee_summary = summarise_project_fees(project, approved_only=True)
     available = FounderWithdrawalRequest.get_available_amount(project)
 
     pending_withdrawals = FounderWithdrawalRequest.objects.filter(

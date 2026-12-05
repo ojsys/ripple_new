@@ -262,6 +262,18 @@ class WithdrawalTests(FounderTestBase):
         over = self.client.post(self.url, self.payload(amount_usd='600'), content_type='application/json')
         self.assertIn('amount_usd', over.json()['errors'])
 
+    def test_unapproved_investments_are_not_withdrawable(self, _banks):
+        pending = Investment.objects.create(project=self.venture, investor=self.investor, amount=400, amount_ngn=640000,
+                                            status='pending_approval', payment_status='paid', paystack_reference='paid-2')
+        balance = self.client.get(self.url).json()['balance']
+        self.assertEqual((balance['available_usd'], balance['awaiting_approval_usd']), (1000, 400))
+        over = self.client.post(self.url, self.payload(amount_usd='1200'), content_type='application/json')
+        self.assertIn('amount_usd', over.json()['errors'])
+
+        self.client.post(f'/api/v1/founder/investments/{pending.id}/review/', {'decision': 'approve'}, content_type='application/json')
+        balance = self.client.get(self.url).json()['balance']
+        self.assertEqual((balance['available_usd'], balance['awaiting_approval_usd']), (1400, 0))
+
     def test_validation_errors_use_api_field_names(self, _banks):
         r = self.client.post(self.url, self.payload(bank_code='', account_number='12'), content_type='application/json')
         errors = r.json()['errors']

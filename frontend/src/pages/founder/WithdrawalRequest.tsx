@@ -12,7 +12,7 @@ import { ngn, WithdrawalStatus, type WithdrawalRow } from './withdrawalParts'
 
 type Data = {
   project: { id: number; title: string; slug: string; company_name: string | null }
-  balance: { raised_usd: number; available_usd: number; locked_usd: number; withdrawn_usd: number; fee_rate: number; ngn_rate: number; min_usd: number }
+  balance: { raised_usd: number; awaiting_approval_usd: number; available_usd: number; locked_usd: number; withdrawn_usd: number; fee_rate: number; ngn_rate: number; min_usd: number }
   banks: { code: string; name: string }[]
   in_flight: WithdrawalRow[]
 }
@@ -111,10 +111,16 @@ function RequestForm({ data }: { data: Data }) {
               <p className="text-sm text-ink-500">Available to withdraw</p>
               <p className="font-display text-3xl font-bold text-ink-950">{formatUSD(b.available_usd)}</p>
               <dl className="mt-4 space-y-2 border-t border-ink-100 pt-4 text-sm">
-                <Row label="Total raised" value={formatUSD(b.raised_usd)} />
+                <Row label="Raised (approved)" value={formatUSD(b.raised_usd)} />
                 <Row label="In progress" value={formatUSD(b.locked_usd)} />
                 <Row label="Already withdrawn" value={formatUSD(b.withdrawn_usd)} />
               </dl>
+              {Number(b.awaiting_approval_usd) > 0 && (
+                <p className="mt-4 rounded-2xl bg-amber-50 p-3 text-xs text-amber-900">
+                  {formatUSD(b.awaiting_approval_usd)} more becomes available once you{' '}
+                  <Link to="/my-ventures/pending-investments/" className="font-semibold underline">approve the pending investments</Link>.
+                </p>
+              )}
               <dl className="mt-4 space-y-2 rounded-2xl bg-ink-50 p-4 text-sm">
                 <Row label="You request" value={valid ? formatUSD(value) : '—'} />
                 <Row label={`Withdrawal fee (${(Number(b.fee_rate) * 100).toFixed(0)}%)`} value={valid ? `−${formatUSD(fee)}` : '—'} />

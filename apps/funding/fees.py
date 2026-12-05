@@ -225,9 +225,17 @@ def withdrawal_fee_summary():
     }
 
 
-def summarise_project_fees(project):
+# Investments the founder has accepted ('active' is the legacy name for approved).
+APPROVED_INVESTMENT_STATUSES = ('approved', 'active', 'completed')
+
+
+def summarise_project_fees(project, approved_only=False):
     """
     Compute a full fee breakdown for a project's investments.
+
+    approved_only=True leaves out investments still awaiting the founder's
+    approval. Withdrawable balances use it: a founder could otherwise withdraw
+    money and then reject (and refund) the investment it came from.
 
     Returns a dict:
         gross_direct_ngn      – NGN received from direct fiat investments
@@ -245,6 +253,8 @@ def summarise_project_fees(project):
     from apps.funding.models import Investment
 
     COUNTING_STATUSES = ('pending_approval', 'active', 'approved', 'completed')
+    if approved_only:
+        COUNTING_STATUSES = APPROVED_INVESTMENT_STATUSES
 
     direct_investments = Investment.objects.filter(
         project=project,

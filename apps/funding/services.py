@@ -18,9 +18,12 @@ def balance_summary(project):
     """Available / locked / withdrawn USD for one venture (gross, before the per-request fee)."""
     rows = FounderWithdrawalRequest.objects.filter(project=project, status__in=FounderWithdrawalRequest.BALANCE_STATUSES)
     available = FounderWithdrawalRequest.get_available_amount(project)
+    approved = summarise_project_fees(project, approved_only=True)['gross_total_usd']
     return {
         # Same basis as get_available_amount, so raised − used = available.
-        'raised_usd': summarise_project_fees(project)['gross_total_usd'],
+        'raised_usd': approved,
+        # Paid in but not yet approved by the founder: withdrawable once approved.
+        'awaiting_approval_usd': max(Decimal('0'), summarise_project_fees(project)['gross_total_usd'] - approved),
         'available_usd': available,
         'locked_usd': sum((w.gross_debit_usd for w in rows if w.status != 'completed'), Decimal('0')),
         'withdrawn_usd': sum((w.gross_debit_usd for w in rows if w.status == 'completed'), Decimal('0')),

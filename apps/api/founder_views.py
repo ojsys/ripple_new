@@ -432,7 +432,8 @@ def withdrawals(request):
     for p in withdrawal_services.withdrawable_ventures(request.user):
         summary = withdrawal_services.balance_summary(p)
         ventures.append({'id': p.id, 'title': p.title, 'slug': p.slug,
-                         'raised_usd': summary['raised_usd'], 'available_usd': summary['available_usd']})
+                         'raised_usd': summary['raised_usd'], 'available_usd': summary['available_usd'],
+                         'awaiting_approval_usd': summary['awaiting_approval_usd']})
     return Response({
         'stats': {
             'withdrawn_usd': mine.filter(status='completed').aggregate(t=Sum('amount_usd'))['t'] or 0,
