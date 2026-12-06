@@ -1,6 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
 import { Compass, Eye, Target } from 'lucide-react'
-import { SocialIcon } from '@/components/ui/icons'
 import { api } from '@/lib/api'
 import type { AboutData } from '@/lib/types'
 import { session } from '@/lib/session'
@@ -8,6 +7,7 @@ import { richText } from '@/lib/format'
 import { stock } from '@/lib/stock'
 import { ButtonLink } from '@/components/ui/Button'
 import { SectionHeading, Skeleton } from '@/components/ui/misc'
+import { TeamGrid } from '@/components/TeamMembers'
 import { Testimonials } from './Home'
 
 export default function About() {
@@ -52,37 +52,7 @@ export default function About() {
         <section className="bg-ink-50/70 py-24">
           <div className="container-page">
             <SectionHeading eyebrow="Our team" title="The people behind the platform" />
-            <div className="mt-14 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
-              {data.team.map((m) => (
-                <div key={m.id} className="group overflow-hidden rounded-3xl bg-white ring-1 ring-ink-100">
-                  <div className="aspect-[4/5] overflow-hidden bg-ink-100">
-                    {m.image ? (
-                      <img src={m.image} alt={m.name} className="size-full object-cover transition duration-500 group-hover:scale-105" loading="lazy" />
-                    ) : (
-                      <div className="relative flex size-full items-center justify-center overflow-hidden bg-gradient-to-br from-brand-600 to-brand-900">
-                        <span aria-hidden className="absolute size-64 rounded-full border border-white/10" />
-                        <span aria-hidden className="absolute size-44 rounded-full border border-white/15" />
-                        <span className="font-display text-5xl font-extrabold text-white/90">
-                          {m.name.split(/\s+/).map((w) => w[0]).slice(0, 2).join('').toUpperCase()}
-                        </span>
-                      </div>
-                    )}
-                  </div>
-                  <div className="flex items-start justify-between gap-3 p-5">
-                    <div>
-                      <p className="font-bold text-ink-950">{m.name}</p>
-                      <p className="text-sm text-ink-500">{m.position}</p>
-                    </div>
-                    {m.linkedin_url && (
-                      <a href={m.linkedin_url} target="_blank" rel="noopener noreferrer" aria-label={`${m.name} on LinkedIn`}
-                        className="rounded-full p-2 text-ink-400 transition hover:bg-ink-50 hover:text-[#0a66c2]">
-                        <SocialIcon platform="linkedin" className="size-4" />
-                      </a>
-                    )}
-                  </div>
-                </div>
-              ))}
-            </div>
+            <div className="mt-14"><TeamGrid members={data.team} /></div>
           </div>
         </section>
       )}
