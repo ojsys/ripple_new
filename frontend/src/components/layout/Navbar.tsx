@@ -127,7 +127,7 @@ export function Navbar({ overHero }: { overHero: boolean }) {
   const [mobileOpen, setMobileOpen] = useState(false)
   const location = useLocation()
 
-  useEffect(() => setMobileOpen(false), [location.pathname])
+  useEffect(() => { setMobileOpen(false) }, [location.pathname])
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 24)
     onScroll()
