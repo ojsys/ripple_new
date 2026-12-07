@@ -41,7 +41,7 @@ export default function ProjectList({ type }: { type: ListingType }) {
   const financing = params.get('financing_type') || ''
   const page = Number(params.get('page') || 1)
   const [search, setSearch] = useState(q)
-  useEffect(() => setSearch(q), [q])
+  useEffect(() => { setSearch(q) }, [q])
 
   const query = new URLSearchParams({ type, sort, page: String(page) })
   if (q) query.set('q', q)

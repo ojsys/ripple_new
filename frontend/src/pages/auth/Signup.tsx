@@ -24,7 +24,7 @@ export default function Signup() {
   const [step, setStep] = useState<1 | 2>(1)
   const [userType, setUserType] = useState<UserType | null>(null)
   const { data } = useQuery({ queryKey: ['signup-options'], queryFn: () => api<{ fees: Fees }>('/auth/signup/options/') })
-  useEffect(() => window.scrollTo({ top: 0 }), [step])
+  useEffect(() => { window.scrollTo({ top: 0 }) }, [step])
 
   if (session.user) {
     return (
